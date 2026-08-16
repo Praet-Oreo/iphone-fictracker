@@ -1,0 +1,2224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FicTracker</title>
+<style>
+:root {
+  --bg: #0d0d12; --surface: #16161f; --surface2: #1e1e2a; --surface3: #252534;
+  --border: #2a2a3a; --text: #dddde8; --text-dim: #7a7a99; --text-faint: #44445a;
+  --accent: #7c6cff; --accent-hover: #9b8dff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:15px}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── Header ── */
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:.65rem 1.25rem;display:flex;align-items:center;gap:.75rem;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px #00000060}
+.logo{font-size:1.2rem;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,#7c6cff,#ff6bc1,#ffb347);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;white-space:nowrap;flex-shrink:0}
+.search-wrap{flex:1;position:relative;max-width:480px}
+#search{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.42rem .75rem .42rem 2rem;color:var(--text);font-size:.87rem;outline:none;transition:border-color .2s}
+#search:focus{border-color:var(--accent)}
+#search::placeholder{color:var(--text-dim)}
+.search-icon{position:absolute;left:.6rem;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:.82rem;pointer-events:none}
+.header-right{display:flex;align-items:center;gap:.45rem;margin-left:auto;flex-shrink:0}
+.server-status{display:flex;align-items:center;gap:.35rem;font-size:.73rem;color:var(--text-dim);position:relative}
+.server-status.clickable{cursor:pointer}
+.server-status.clickable:hover #status-label{text-decoration:underline dotted}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--text-faint);flex-shrink:0;transition:background .3s}
+.status-dot.online{background:#4ade80;box-shadow:0 0 5px #4ade8080;animation:none}
+.status-dot.checking{background:#facc15;animation:pulse 1s infinite}
+.status-dot.offline{background:#e74c3c;animation:none}
+.server-popover{display:none;position:absolute;top:calc(100% + 8px);right:0;z-index:300;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.75rem .85rem;width:420px;box-shadow:0 6px 24px #0005;font-size:.78rem}
+.server-popover.open{display:block}
+.server-popover p{margin:0 0 .5rem;color:var(--text-dim)}
+.server-popover code{display:block;background:var(--surface3,#111);color:#a8ff78;padding:.45rem .6rem;border-radius:5px;font-size:.74rem;word-break:break-all;white-space:pre-wrap;margin-bottom:.5rem}
+.server-popover-btns{display:flex;gap:.5rem}
+.sp-copy-btn{flex:1;padding:.3rem .5rem;font-size:.75rem;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.sp-copy-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── Buttons ── */
+.btn{padding:.42rem .85rem;border-radius:6px;border:none;cursor:pointer;font-size:.82rem;font-weight:600;transition:all .15s;font-family:inherit;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--text)}
+.btn-danger{background:#7f1d1d;color:#fca5a5;border:1px solid #991b1b}
+.btn-danger:hover{background:#991b1b}
+.btn-sm{padding:.27rem .52rem;font-size:.74rem}
+.btn-xs{padding:.17rem .38rem;font-size:.69rem}
+
+/* ── Layout ── */
+.layout{display:flex;min-height:calc(100vh - 50px)}
+
+/* ── Sidebar ── */
+.sidebar{width:210px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:1rem .85rem;display:flex;flex-direction:column;gap:1.4rem;overflow-y:auto;position:sticky;top:50px;height:calc(100vh - 50px)}
+.filter-section h3{font-size:.63rem;text-transform:uppercase;letter-spacing:.12em;color:var(--text-faint);margin-bottom:.5rem;font-weight:700}
+#fandom-list{max-height:220px;overflow-y:auto;padding-right:2px}
+.fandom-item{display:flex;align-items:center;gap:.42rem;padding:.3rem .38rem;border-radius:6px;cursor:pointer;transition:background .12s,opacity .12s;font-size:.82rem;user-select:none}
+.fandom-item:hover{background:var(--surface2)}
+.fandom-item.visible{background:var(--surface2)}
+.fandom-item.hidden-fandom{opacity:.38}
+.fandom-item.excluded{background:#e74c3c18;opacity:1}
+.fandom-item.excluded .fandom-label{text-decoration:line-through;color:var(--text-faint)}
+.fandom-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.fandom-label{flex:1;font-size:.78rem}
+.fandom-count{font-size:.68rem;color:var(--text-dim);background:var(--surface3);padding:0 5px;border-radius:10px;min-width:20px;text-align:center}
+.check-list{display:flex;flex-direction:column;gap:2px}
+.check-list label{display:flex;align-items:center;gap:.42rem;font-size:.8rem;cursor:pointer;padding:.24rem .28rem;border-radius:4px;user-select:none}
+.check-list label:hover{background:var(--surface2)}
+.check-list input[type=checkbox]{accent-color:var(--accent);width:13px;height:13px}
+.sort-select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:.36rem .52rem;border-radius:6px;font-size:.8rem;outline:none;cursor:pointer;font-family:inherit}
+.sort-select option{background:var(--surface2)}
+.io-row{display:flex;gap:.32rem;margin-top:auto;padding-top:1rem;border-top:1px solid var(--border)}
+.io-row label{cursor:pointer}
+#import-input{display:none}
+
+/* ── Add-fandom ── */
+.add-fandom-btn{display:flex;align-items:center;gap:.38rem;padding:.26rem .38rem;border-radius:5px;font-size:.76rem;color:var(--text-faint);cursor:pointer;background:none;border:none;font-family:inherit;width:100%;text-align:left;transition:color .15s,background .15s;margin-top:2px}
+.add-fandom-btn:hover{color:var(--accent);background:var(--surface2)}
+.add-fandom-form{display:none;flex-direction:column;gap:.42rem;padding:.55rem .45rem;background:var(--surface2);border:1px solid var(--border);border-radius:7px;margin-top:4px}
+.add-fandom-form.open{display:flex}
+.add-fandom-form input[type=text]{background:var(--surface3);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:.35rem .48rem;font-size:.8rem;outline:none;font-family:inherit;width:100%}
+.add-fandom-form input[type=text]:focus{border-color:var(--accent)}
+.color-row{display:flex;align-items:center;gap:.45rem}
+.color-row label{font-size:.7rem;color:var(--text-dim);white-space:nowrap}
+.color-swatches{display:flex;gap:.28rem;flex-wrap:wrap}
+.swatch{width:16px;height:16px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:border-color .12s,transform .12s;flex-shrink:0}
+.swatch:hover{transform:scale(1.25)}
+.swatch.picked{border-color:#fff}
+.color-input{width:26px;height:20px;border:none;background:none;cursor:pointer;padding:0;border-radius:3px}
+.af-btns{display:flex;gap:.32rem}
+.fandom-item .del-fandom{display:none;background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:.73rem;padding:0 2px;line-height:1;margin-left:2px}
+.fandom-item:hover .del-fandom{display:inline}
+.del-fandom:hover{color:#f87171}
+
+/* ── Main ── */
+.main{flex:1;padding:1rem 1.2rem;overflow-y:auto}
+.stats-bar{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.8rem}
+.stat-chip{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:.2rem .65rem;font-size:.73rem;color:var(--text-dim)}
+.stat-chip b{color:var(--text);font-weight:700}
+.active-filters{display:flex;flex-wrap:wrap;gap:.32rem;margin-bottom:.7rem;min-height:0}
+.filter-pill{background:#3b2d8a;color:#c4b5fd;border:1px solid #5b45cc;border-radius:20px;padding:.17rem .52rem;font-size:.71rem;cursor:pointer;display:flex;align-items:center;gap:.28rem}
+.filter-pill:hover{background:#4c3aaa}
+
+/* ── Grid ── */
+#story-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:.85rem}
+.story-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.85rem;display:flex;flex-direction:column;gap:.52rem;transition:border-color .18s,box-shadow .18s;position:relative;overflow:hidden;animation:fadeUp .2s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.story-card:hover{border-color:var(--fc,#555);box-shadow:0 4px 20px #0005}
+.card-stripe{position:absolute;top:0;left:0;right:0;height:3px}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.48rem}
+.card-title-author{flex:1;min-width:0}
+.card-title{font-size:.96rem;font-weight:700;line-height:1.3}
+.card-title a{color:var(--text);text-decoration:none}
+.card-title a:hover{color:var(--fc,var(--accent));text-decoration:underline}
+.card-author{font-size:.76rem;color:var(--text-dim);margin-top:1px}
+.stars{display:flex;gap:1px}
+.star{cursor:pointer;color:var(--text-faint);font-size:.83rem;line-height:1;transition:color .1s}
+.star.on{color:#f4c430}
+.star:hover{color:#f4c430aa}
+.card-summary{font-size:.79rem;color:var(--text-dim);line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-badges{display:flex;flex-wrap:wrap;gap:.28rem;align-items:center}
+.badge-fandom{padding:.13rem .42rem;border-radius:4px;font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.badge-status{padding:.13rem .42rem;border-radius:4px;font-size:.68rem;font-weight:600}
+.s-complete{background:#14532d;color:#86efac}
+.s-ongoing{background:#1e3a5f;color:#93c5fd}
+.s-abandoned{background:#450a0a;color:#fca5a5}
+.s-hiatus{background:#431407;color:#fdba74}
+.badge-platform{padding:.13rem .42rem;border-radius:4px;font-size:.66rem;color:var(--text-dim);background:var(--surface2)}
+.badge-words{font-size:.73rem;color:var(--text-dim)}
+.badge-time{font-size:.68rem;color:var(--text-faint);background:var(--surface2);padding:.1rem .38rem;border-radius:4px}
+
+/* Read-status badge */
+.badge-read{padding:.13rem .45rem;border-radius:4px;font-size:.68rem;font-weight:600;cursor:pointer;user-select:none;transition:opacity .15s}
+.badge-read:hover{opacity:.75}
+.rs-want{background:#1e3a5f;color:#93c5fd}
+.rs-reading{background:#3b2d8a;color:#c4b5fd}
+.rs-onhold{background:#3a2a0a;color:#fcd34d}
+.rs-read{background:#14532d;color:#86efac}
+.rs-reread{background:#0e3a45;color:#67e8f9}
+.rs-dropped{background:#3d1a1a;color:#fca5a5}
+.badge-new-ch{padding:.13rem .42rem;border-radius:4px;font-size:.66rem;font-weight:700;background:#1a3a1a;color:#4ade80;border:1px solid #2a5a2a}
+.badge-archived{padding:.1rem .38rem;border-radius:4px;font-size:.68rem;background:#2a2010;color:#fbbf24;border:1px solid #4a3820;cursor:default}
+
+.updates-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;margin-bottom:.3rem;user-select:none}
+.updates-header:hover h3{color:var(--text)}
+.update-item{display:flex;align-items:center;gap:.35rem;padding:.24rem .38rem;border-radius:5px;cursor:pointer;font-size:.76rem;transition:background .12s}
+.update-item:hover{background:var(--surface2)}
+.update-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.update-date{font-size:.65rem;color:var(--text-faint);flex-shrink:0;white-space:nowrap}
+.update-new{font-size:.65rem;flex-shrink:0}
+
+.card-tags{display:flex;flex-wrap:wrap;gap:.26rem}
+.tag{background:var(--surface2);color:var(--text-dim);border:1px solid var(--border);border-radius:4px;padding:.11rem .4rem;font-size:.68rem;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+.tag:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.notes-snippet{font-size:.73rem;color:#6366f1;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-footer{display:flex;align-items:center;gap:.55rem;padding-top:.45rem;border-top:1px solid var(--border);font-size:.73rem;color:var(--text-dim);margin-top:auto}
+.stat-icon{display:inline-flex;align-items:center;gap:.18rem}
+.hype{margin-left:auto;display:flex;align-items:center;gap:.22rem;font-weight:700;font-size:.8rem}
+.hype-hot{color:#f97316}
+.hype-warm{color:#eab308}
+.hype-cool{color:var(--text-faint)}
+.card-actions{display:flex;gap:.28rem;align-items:center;flex-shrink:0}
+.refresh-btn{background:none;border:1px solid var(--border);color:var(--text-faint);border-radius:4px;padding:.12rem .3rem;cursor:pointer;font-size:.72rem;transition:all .15s;line-height:1}
+.refresh-btn:hover{border-color:var(--accent);color:var(--accent)}
+.refresh-btn.spinning{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Empty state ── */
+.empty{grid-column:1/-1;text-align:center;padding:5rem 2rem;color:var(--text-dim)}
+.empty-icon{font-size:3rem;margin-bottom:1rem}
+.empty h2{font-size:1.1rem;margin-bottom:.4rem}
+.empty p{font-size:.83rem}
+
+/* ── Overlays / Modals ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem;backdrop-filter:blur(4px)}
+.overlay.hidden{display:none}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;width:100%;max-width:580px;max-height:88vh;overflow-y:auto;padding:1.3rem;display:flex;flex-direction:column;gap:.95rem;box-shadow:0 20px 60px #00000080}
+.modal-head{display:flex;justify-content:space-between;align-items:center}
+.modal-head h2{font-size:1rem}
+.modal-close{background:none;border:none;color:var(--text-dim);font-size:1.2rem;cursor:pointer;padding:.15rem;line-height:1}
+.modal-close:hover{color:var(--text)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.span2{grid-column:1/-1}
+.fg{display:flex;flex-direction:column;gap:.28rem}
+.fg label{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);font-weight:700}
+.fg input,.fg select,.fg textarea{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:.4rem .58rem;font-size:.85rem;outline:none;transition:border-color .18s;font-family:inherit}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent)}
+.fg textarea{resize:vertical;min-height:62px}
+.fg input::placeholder,.fg textarea::placeholder{color:var(--text-faint)}
+.hint{font-size:.66rem;color:var(--text-faint)}
+.modal-foot{display:flex;justify-content:flex-end;gap:.42rem;padding-top:.7rem;border-top:1px solid var(--border)}
+
+/* ── Fetch bar ── */
+.fetch-bar{display:flex;gap:.48rem;align-items:center;padding:.65rem .8rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
+.fetch-bar input{flex:1;background:transparent;border:none;color:var(--text);font-size:.84rem;outline:none;font-family:inherit;min-width:0}
+.fetch-bar input::placeholder{color:var(--text-faint)}
+.fetch-msg{font-size:.73rem;padding:.28rem 0;min-height:1.1rem}
+.fetch-msg.ok{color:#4ade80}
+.fetch-msg.err{color:#f87171}
+.fetch-msg.loading{color:var(--text-dim)}
+.fetch-divider{display:flex;align-items:center;gap:.55rem;color:var(--text-faint);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em}
+.fetch-divider::before,.fetch-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── Tag autocomplete ── */
+.tag-ac-wrap{position:relative}
+.tag-ac-drop{position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--accent);border-radius:6px;max-height:160px;overflow-y:auto;z-index:50;display:none;box-shadow:0 4px 16px #00000060}
+.tag-ac-drop.open{display:block}
+.tag-ac-item{padding:.32rem .55rem;font-size:.8rem;cursor:pointer;color:var(--text-dim)}
+.tag-ac-item:hover{background:var(--surface2);color:var(--text)}
+
+/* ── Batch modal ── */
+.batch-modal{max-width:680px}
+.batch-list{display:flex;flex-direction:column;gap:.48rem;max-height:330px;overflow-y:auto;padding-right:.22rem}
+.batch-item{display:flex;align-items:flex-start;gap:.55rem;padding:.58rem .65rem;background:var(--surface2);border:1px solid var(--border);border-radius:7px;cursor:pointer;transition:border-color .15s}
+.batch-item:hover,.batch-item.selected{border-color:var(--accent)}
+.batch-item.selected{background:#3b2d8a30}
+.batch-item input[type=checkbox]{accent-color:var(--accent);margin-top:3px;flex-shrink:0}
+.batch-item-body{flex:1;min-width:0}
+.batch-item-title{font-size:.86rem;font-weight:700}
+.batch-item-meta{font-size:.73rem;color:var(--text-dim);margin-top:2px}
+.batch-item-summary{font-size:.73rem;color:var(--text-faint);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batch-controls{display:flex;gap:.48rem;align-items:center}
+.batch-sel-all{font-size:.73rem;color:var(--accent);cursor:pointer;background:none;border:none;font-family:inherit;padding:0}
+.batch-sel-all:hover{text-decoration:underline}
+.batch-fandom-row{display:flex;align-items:center;gap:.55rem}
+.batch-fandom-row label{font-size:.73rem;color:var(--text-dim);white-space:nowrap}
+.batch-fandom-row select{flex:1}
+
+/* ── Stats modal ── */
+.stats-modal{max-width:520px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
+.stats-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.75rem .9rem}
+.stats-card .sc-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);margin-bottom:.25rem}
+.stats-card .sc-value{font-size:1.4rem;font-weight:800;color:var(--text)}
+.stats-card .sc-sub{font-size:.73rem;color:var(--text-faint);margin-top:.1rem}
+.stats-full{grid-column:1/-1}
+.stats-section-title{font-size:.75rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin:.6rem 0 .35rem}
+.stats-row{display:flex;align-items:center;gap:.6rem;font-size:.82rem;padding:.28rem 0;border-bottom:1px solid var(--border)}
+.stats-row:last-child{border-bottom:none}
+.stats-row-label{flex:1;color:var(--text)}
+.stats-row-bar{flex:2;height:6px;background:var(--surface3);border-radius:3px;overflow:hidden}
+.stats-row-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.stats-row-count{font-size:.75rem;color:var(--text-dim);width:30px;text-align:right}
+
+/* ── Multi-select ── */
+.story-card.sel{border-color:var(--accent)!important;box-shadow:0 0 0 2px #7c6cff40!important}
+.card-select{position:absolute;top:.55rem;left:.6rem;opacity:0;transition:opacity .15s;z-index:2}
+.story-card:hover .card-select,.story-card.sel .card-select{opacity:1}
+.card-select input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+
+/* ── Floating action bar ── */
+.action-bar{position:fixed;bottom:1.3rem;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:.55rem .95rem;display:flex;align-items:center;gap:.6rem;z-index:300;box-shadow:0 8px 32px #00000099;white-space:nowrap;animation:slideUp .18s ease}
+@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.action-bar.hidden{display:none}
+.action-bar-count{font-size:.8rem;font-weight:800;color:var(--accent)}
+.action-bar-sep{width:1px;height:18px;background:var(--border);flex-shrink:0}
+
+/* ── Folders ── */
+.folder-item{display:flex;align-items:center;gap:.4rem;padding:.28rem .38rem;border-radius:6px;cursor:pointer;transition:background .12s;font-size:.78rem;user-select:none}
+.folder-item:hover{background:var(--surface2)}
+.folder-item.active{background:#3b2d8a40;color:var(--accent)}
+.folder-count{font-size:.68rem;color:var(--text-dim);background:var(--surface3);padding:0 5px;border-radius:10px;min-width:20px;text-align:center;margin-left:auto}
+.folder-item .del-folder{display:none;background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:.73rem;padding:0 2px;line-height:1;margin-left:2px}
+.folder-item:hover .del-folder{display:inline}
+.del-folder:hover{color:#f87171}
+
+/* ── Favourite Authors ── */
+.author-item{display:flex;align-items:center;gap:.4rem;padding:.28rem .38rem;border-radius:6px;cursor:pointer;transition:background .12s;font-size:.78rem;user-select:none}
+.author-item:hover{background:var(--surface2)}
+.author-item.active{background:#3b2d8a40;color:var(--accent)}
+.author-item .author-action{display:none;background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:.73rem;padding:0 3px;line-height:1}
+.author-item:hover .author-action{display:inline}
+.author-action:hover{color:var(--accent-hover)}
+.author-results-work{display:flex;align-items:flex-start;gap:.6rem;padding:.45rem 0;border-bottom:1px solid var(--border)}
+.author-results-work:last-child{border-bottom:none}
+
+/* ── Reading Queue modal ── */
+.queue-section{margin-bottom:.9rem}
+.queue-section:last-child{margin-bottom:0}
+.queue-section-head{display:flex;align-items:center;gap:.45rem;margin-bottom:.3rem;padding-bottom:.3rem;border-bottom:1px solid var(--border)}
+.queue-section-title{font-size:.68rem;text-transform:uppercase;letter-spacing:.11em;font-weight:700;color:var(--text-dim);flex:1}
+.queue-section-count{font-size:.71rem;color:var(--accent);font-weight:700;background:#3b2d8a30;border-radius:10px;padding:.05rem .38rem}
+.queue-item{display:flex;align-items:center;gap:.5rem;padding:.38rem .3rem;border-radius:6px;cursor:pointer;transition:background .12s}
+.queue-item:hover{background:var(--surface2)}
+.queue-item-body{flex:1;min-width:0}
+.queue-item-title{font-size:.83rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.queue-item-meta{font-size:.7rem;color:var(--text-dim);margin-top:.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queue-btn-count{font-size:.68rem;background:var(--accent);color:#fff;border-radius:10px;padding:.05rem .38rem;font-weight:700;margin-left:.2rem}
+.add-folder-btn{display:flex;align-items:center;gap:.38rem;padding:.26rem .38rem;border-radius:5px;font-size:.76rem;color:var(--text-faint);cursor:pointer;background:none;border:none;font-family:inherit;width:100%;text-align:left;transition:color .15s,background .15s;margin-top:2px}
+.add-folder-btn:hover{color:var(--accent);background:var(--surface2)}
+.add-folder-form{display:none;gap:.35rem;padding:.45rem;background:var(--surface2);border:1px solid var(--border);border-radius:7px;margin-top:4px}
+.add-folder-form.open{display:flex}
+.add-folder-form input{flex:1;background:var(--surface3);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:.32rem .42rem;font-size:.8rem;outline:none;font-family:inherit;min-width:0}
+.add-folder-form input:focus{border-color:var(--accent)}
+.badge-folder{padding:.1rem .38rem;border-radius:4px;font-size:.65rem;background:#3b2d8a40;color:#a78bfa;border:1px solid #3b2d8a80;cursor:pointer}
+.badge-series{padding:.1rem .38rem;border-radius:4px;font-size:.65rem;background:#1a3a2a;color:#4ade80;border:1px solid #2a5a3a;cursor:pointer;font-style:italic}
+.badge-crossover{padding:.1rem .38rem;border-radius:4px;font-size:.65rem;background:#ff9f4320;color:#ff9f43;border:1px solid #ff9f4350;cursor:pointer}
+.badge-folder:hover{background:#3b2d8a80}
+
+/* ── Archive modal ── */
+.archive-modal{max-width:520px}
+.archive-step{display:flex;gap:.8rem;padding:.7rem 0;border-bottom:1px solid var(--border)}
+.archive-step:last-child{border-bottom:none}
+.archive-step-num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:.74rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.archive-step-body{flex:1}
+.archive-step-title{font-size:.88rem;font-weight:700;margin-bottom:.2rem}
+.archive-step-desc{font-size:.78rem;color:var(--text-dim);line-height:1.5}
+.archive-cmd{background:#0d0d12;color:#c4b5fd;border-radius:6px;padding:.45rem .7rem;font-family:monospace;font-size:.78rem;margin-top:.4rem;word-break:break-all;border:1px solid var(--border)}
+.archive-count{font-size:.82rem;color:var(--text-dim);margin-bottom:.5rem}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-faint)}
+
+@media(max-width:640px){.sidebar{display:none}#story-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📖 FicTracker</div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input id="search" type="text" placeholder="Search title, author, tags… (press / to focus)" oninput="render()">
+  </div>
+  <div class="header-right">
+    <div class="server-status" id="server-status-wrap" title="Scraper server status" onclick="toggleServerPopover(event)">
+      <span class="status-dot checking" id="status-dot"></span>
+      <span id="status-label">scraper…</span>
+      <div class="server-popover" id="server-popover">
+        <p>Scraper server is <strong>not running</strong>. Paste this into Terminal:</p>
+        <code id="server-cmd-text"></code>
+        <div class="server-popover-btns">
+          <button class="sp-copy-btn" onclick="copyServerCmd(event)">📋 Copy command</button>
+          <button class="sp-copy-btn" onclick="closeServerPopover(event)">Dismiss</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="openStatsModal()">📊 Stats</button>
+    <button class="btn btn-ghost btn-sm" onclick="openArchiveModal()">📥 Archive</button>
+    <button class="btn btn-ghost btn-sm" id="batch-btn" style="display:none" onclick="openBatchModal()">⬇ Batch Import</button>
+    <button class="btn btn-ghost btn-sm" id="refresh-reading-btn" style="display:none" onclick="refreshAllReading()" title="Re-scrape all stories you're currently reading to check for new chapters">🔔 Refresh Reading</button>
+    <button class="btn btn-ghost btn-sm" onclick="openPasteModal()">🔗 Paste Links</button>
+    <button class="btn btn-ghost btn-sm" id="queue-btn" onclick="openQueueModal()">📚 Queue</button>
+    <button class="btn btn-primary btn-sm" onclick="openModal()">＋ Add Story</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="filter-section">
+      <div class="updates-header" onclick="toggleUpdatesSection()">
+        <h3 style="margin:0;color:var(--text-dim)">📬 Updates <span id="updates-count" style="color:var(--accent);font-weight:400"></span></h3>
+        <span id="updates-toggle" style="color:var(--text-faint);font-size:.7rem">▼</span>
+      </div>
+      <div id="updates-list"></div>
+    </div>
+
+    <div class="filter-section">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.3rem">
+        <h3 style="margin:0">⭐ Authors</h3>
+        <button class="add-folder-btn" style="margin:0;padding:.1rem .38rem;width:auto;font-size:.8rem" onclick="openAuthorModal(null)" title="Add favourite author">＋</button>
+      </div>
+      <div id="author-list"></div>
+    </div>
+
+    <div class="filter-section">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.3rem">
+        <h3 style="margin:0">Fandoms</h3>
+        <div style="display:flex;border:1px solid var(--border);border-radius:4px;overflow:hidden;font-size:.68rem">
+          <button id="fdom-include-btn" onclick="setFandomMode('include')" style="padding:.15rem .4rem;border:none;background:var(--accent);color:#fff;cursor:pointer">Show</button>
+          <button id="fdom-exclude-btn" onclick="setFandomMode('exclude')" style="padding:.15rem .4rem;border:none;background:var(--surface2);color:var(--text-dim);cursor:pointer">Hide</button>
+        </div>
+      </div>
+      <div id="fandom-list"></div>
+      <button class="add-fandom-btn" onclick="toggleAddFandomForm()">＋ Add fandom</button>
+      <div class="add-fandom-form" id="add-fandom-form">
+        <input type="text" id="af-name" placeholder="Fandom name…" maxlength="40"
+               onkeydown="if(event.key==='Enter')saveNewFandom();if(event.key==='Escape')toggleAddFandomForm()">
+        <div class="color-row">
+          <label>Color</label>
+          <div class="color-swatches" id="af-swatches"></div>
+          <input type="color" class="color-input" id="af-color" value="#7c6cff" oninput="syncColorInput()">
+          <input type="color" id="edit-fandom-color-input" style="position:fixed;opacity:0;width:0;height:0;pointer-events:none" oninput="applyFandomColorEdit(this.value)" onchange="applyFandomColorEdit(this.value)">
+        </div>
+        <div class="af-btns">
+          <button class="btn btn-primary btn-sm" onclick="saveNewFandom()">Add</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleAddFandomForm()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <h3>Story Status</h3>
+      <div class="check-list">
+        <label><input type="checkbox" class="scb" value="complete"  onchange="render()" checked> Complete</label>
+        <label><input type="checkbox" class="scb" value="ongoing"   onchange="render()" checked> Ongoing</label>
+        <label><input type="checkbox" class="scb" value="hiatus"    onchange="render()" checked> Hiatus</label>
+        <label><input type="checkbox" class="scb" value="abandoned" onchange="render()" checked> Abandoned</label>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <h3>My Reading Status</h3>
+      <div class="check-list">
+        <label><input type="checkbox" class="rscb" value="want"    onchange="render()" checked> 📋 Want to Read</label>
+        <label><input type="checkbox" class="rscb" value="reading" onchange="render()" checked> 📖 Reading</label>
+        <label><input type="checkbox" class="rscb" value="on-hold" onchange="render()" checked> ⏸ On Hold</label>
+        <label><input type="checkbox" class="rscb" value="read"    onchange="render()" checked> ✅ Read</label>
+        <label><input type="checkbox" class="rscb" value="re-read" onchange="render()" checked> 🔁 Re-read</label>
+        <label><input type="checkbox" class="rscb" value="dropped" onchange="render()" checked> 🚫 Dropped</label>
+        <label><input type="checkbox" class="rscb" value="none"    onchange="render()" checked> — Unset</label>
+      </div>
+      <div style="margin-top:.4rem">
+        <label style="cursor:pointer;font-size:.82rem;color:var(--text-faint)"><input type="checkbox" id="hide-archived-cb" onchange="render()"> Hide 📦 archived</label>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <h3>Sort By</h3>
+      <select class="sort-select" id="sort-sel" onchange="render()">
+        <option value="hype">🔥 Hype Score</option>
+        <option value="recommended">⭐ Recommended</option>
+        <option value="updatedAt">🔔 Newest Update</option>
+        <option value="kudos">💜 Kudos</option>
+        <option value="bookmarks">🔖 Bookmarks</option>
+        <option value="wordCount">📝 Word Count</option>
+        <option value="personalRating">⭐ My Rating</option>
+        <option value="readStatus">📋 Read Status</option>
+        <option value="dateAdded">📅 Date Added</option>
+        <option value="title">🔤 Title A–Z</option>
+      </select>
+    </div>
+
+    <div class="filter-section">
+      <h3>Folders</h3>
+      <div id="folder-list"></div>
+      <button class="add-folder-btn" onclick="toggleAddFolderForm()">＋ Add folder</button>
+      <div class="add-folder-form" id="add-folder-form">
+        <input type="text" id="af2-name" placeholder="Folder name…" maxlength="50"
+               onkeydown="if(event.key==='Enter')saveNewFolder();if(event.key==='Escape')toggleAddFolderForm()">
+        <button class="btn btn-primary btn-sm" onclick="saveNewFolder()">Add</button>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <h3>Platform</h3>
+      <div class="check-list" id="plat-list"></div>
+    </div>
+
+    <div class="io-row">
+      <button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ Export</button>
+      <label class="btn btn-ghost btn-sm">⬆ Import
+        <input type="file" id="import-input" accept=".json" onchange="importData(event)">
+      </label>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="stats-bar" id="stats-bar"></div>
+    <div class="active-filters" id="active-filters"></div>
+    <div id="story-grid"></div>
+    <div id="pagination" style="display:none;align-items:center;justify-content:center;gap:.6rem;padding:1rem 0;font-size:.83rem;color:var(--text-dim)"></div>
+  </main>
+</div>
+
+<!-- Reading Queue Modal -->
+<div class="overlay hidden" id="queue-overlay" onclick="if(event.target===this)closeQueueModal()">
+  <div class="modal" style="max-width:660px;max-height:85vh">
+    <div class="modal-head">
+      <h2>📚 Reading Queue</h2>
+      <button class="modal-close" onclick="closeQueueModal()">✕</button>
+    </div>
+    <div id="queue-body" style="overflow-y:auto;flex:1"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" onclick="closeQueueModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Author Add/Edit Modal -->
+<div class="overlay hidden" id="author-overlay" onclick="if(event.target===this)closeAuthorModal()">
+  <div class="modal" style="max-width:430px">
+    <div class="modal-head">
+      <h2 id="author-modal-title">⭐ Add Favourite Author</h2>
+      <button class="modal-close" onclick="closeAuthorModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="fg span2">
+        <label>Author Name *</label>
+        <input type="text" id="am-name" placeholder="Exact name as on the platform…" maxlength="80"
+               onkeydown="if(event.key==='Enter')saveAuthor();if(event.key==='Escape')closeAuthorModal()">
+      </div>
+      <div class="fg">
+        <label>Primary Platform</label>
+        <select id="am-platform">
+          <option value="AO3">AO3</option>
+          <option value="FFN">FFN</option>
+          <option value="SB">SpaceBattles</option>
+          <option value="SV">SufficientVelocity</option>
+          <option value="">Other / Multiple</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Works Page URL <span class="hint">(for refresh)</span></label>
+        <input type="url" id="am-url" placeholder="https://archiveofourown.org/users/…/works">
+      </div>
+      <div class="fg span2">
+        <label>Notes</label>
+        <textarea id="am-notes" rows="2" placeholder="Anything you want to remember about this author…"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger btn-sm" id="am-del" onclick="deleteAuthor(editingAuthorId)" style="display:none;margin-right:auto">Remove</button>
+      <button class="btn btn-ghost btn-sm" onclick="closeAuthorModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="saveAuthor()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Author Refresh Results Modal -->
+<div class="overlay hidden" id="author-results-overlay" onclick="if(event.target===this)closeAuthorResults()">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-head">
+      <h2 id="author-results-title">Works by Author</h2>
+      <button class="modal-close" onclick="closeAuthorResults()">✕</button>
+    </div>
+    <div id="author-results-body" style="font-size:.83rem;display:flex;flex-direction:column;gap:.3rem"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" onclick="closeAuthorResults()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Archive Modal -->
+<div class="overlay hidden" id="archive-overlay" onclick="if(event.target===this)closeArchiveModal()">
+  <div class="modal archive-modal">
+    <div class="modal-head">
+      <h2>📦 Archive All Fics</h2>
+      <button class="modal-close" onclick="closeArchiveModal()">✕</button>
+    </div>
+    <div class="archive-count" id="archive-count"></div>
+    <div class="archive-step">
+      <div class="archive-step-num">1</div>
+      <div class="archive-step-body">
+        <div class="archive-step-title">Export your library</div>
+        <div class="archive-step-desc">Click the button below to download your full library as JSON. Save it to your Downloads folder.</div>
+        <button class="btn btn-primary btn-sm" style="margin-top:.5rem" onclick="exportForArchive()">⬇ Download fictracker-backup.json</button>
+      </div>
+    </div>
+    <div class="archive-step">
+      <div class="archive-step-num">2</div>
+      <div class="archive-step-body">
+        <div class="archive-step-title">Install dependencies (first time only)</div>
+        <div class="archive-step-desc">Open Terminal and run:</div>
+        <div class="archive-cmd">pip3 install requests beautifulsoup4 openpyxl google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client --break-system-packages</div>
+        <div class="archive-step-desc" style="margin-top:.4rem">For non-AO3 PDF conversion (FFN, SpaceBattles etc.):</div>
+        <div class="archive-cmd">brew install weasyprint &amp;&amp; pip3 install weasyprint --break-system-packages</div>
+      </div>
+    </div>
+    <div class="archive-step">
+      <div class="archive-step-num">3</div>
+      <div class="archive-step-body">
+        <div class="archive-step-title">Set up Google (first time only)</div>
+        <div class="archive-step-desc">Run this to see full Google API setup instructions:</div>
+        <div class="archive-cmd" id="archive-cmd-setup"></div>
+      </div>
+    </div>
+    <div class="archive-step">
+      <div class="archive-step-num">4</div>
+      <div class="archive-step-body">
+        <div class="archive-step-title">Run the archiver</div>
+        <div class="archive-step-desc">In Terminal:</div>
+        <div class="archive-cmd" id="archive-cmd-run"></div>
+        <div class="archive-step-desc" style="margin-top:.5rem">Files saved to <b>Archived Works/{Fandom}/{Complete|Ongoing|…}/</b> inside this FicTracker folder.<br>After it runs, a <b>fictracker-backup-updated.json</b> is created — import it back into FicTracker to mark stories as archived.<br>Any failures are listed in <b>archive-failures.txt</b>.<br><br>Optional flags: add <b>--read-only</b> to only archive ✅ Read stories. Add <b>--force</b> to re-archive everything.</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeArchiveModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stats Modal -->
+<div class="overlay hidden" id="stats-overlay" onclick="if(event.target===this)closeStatsModal()">
+  <div class="modal stats-modal">
+    <div class="modal-head">
+      <h2>📊 Your Library Stats</h2>
+      <button class="modal-close" onclick="closeStatsModal()">✕</button>
+    </div>
+    <div id="stats-content"></div>
+  </div>
+</div>
+
+<!-- Paste Links Modal -->
+<div class="overlay hidden" id="paste-overlay" onclick="if(event.target===this)closePasteModal()">
+  <div class="modal" style="width:560px;max-width:95vw">
+    <div class="modal-head">
+      <h2>🔗 Paste Links</h2>
+      <button class="modal-close" onclick="closePasteModal()">✕</button>
+    </div>
+    <p style="font-size:.82rem;color:var(--text-dim);margin:0 0 .6rem">Paste one AO3 or FFN story URL per line. Each will be fetched and added automatically.</p>
+    <textarea id="paste-urls" rows="8" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.55rem .7rem;color:var(--text);font-size:.83rem;resize:vertical;font-family:inherit" placeholder="https://archiveofourown.org/works/12345&#10;https://archiveofourown.org/works/67890&#10;https://www.fanfiction.net/s/12345/1/Title"></textarea>
+    <div style="display:flex;align-items:center;gap:.7rem;margin-top:.7rem">
+      <select id="paste-fandom" style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:.4rem .6rem;color:var(--text);font-size:.83rem"></select>
+      <button class="btn btn-primary" id="paste-go-btn" onclick="runPasteImport()">Import</button>
+    </div>
+    <div id="paste-progress" style="display:none;margin-top:.9rem">
+      <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--text-dim);margin-bottom:.3rem">
+        <span id="paste-status-text">Starting…</span>
+        <span id="paste-count-text"></span>
+      </div>
+      <div style="background:var(--surface2);border-radius:4px;height:6px;overflow:hidden">
+        <div id="paste-bar" style="height:100%;width:0%;background:var(--accent);transition:width .3s"></div>
+      </div>
+      <div id="paste-log" style="margin-top:.6rem;max-height:160px;overflow-y:auto;font-size:.76rem;font-family:monospace;color:var(--text-dim);display:flex;flex-direction:column;gap:2px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Batch Import Modal -->
+<div class="overlay hidden" id="batch-overlay" onclick="if(event.target===this)closeBatchModal()">
+  <div class="modal batch-modal">
+    <div class="modal-head">
+      <h2>⬇ Batch Import from AO3</h2>
+      <button class="modal-close" onclick="closeBatchModal()">✕</button>
+    </div>
+    <p style="font-size:.8rem;color:var(--text-dim)">Paste an AO3 tag or fandom page URL — e.g. <code style="background:var(--surface2);padding:0 4px;border-radius:3px">archiveofourown.org/tags/Worm%20Series%20-%20Wildbow/works</code></p>
+    <div class="fetch-bar">
+      <span style="color:var(--text-faint);font-size:.83rem">🔗</span>
+      <input id="b-url" type="url" placeholder="https://archiveofourown.org/tags/…/works">
+      <select id="b-pages" class="sort-select" style="width:auto;flex-shrink:0" title="How many pages to fetch (20 stories per page)">
+        <option value="1">1 page (≤20)</option>
+        <option value="2">2 pages (≤40)</option>
+        <option value="3">3 pages (≤60)</option>
+        <option value="5">5 pages (≤100)</option>
+        <option value="10">10 pages (≤200)</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="fetchFandomPage()" id="b-fetch-btn">Fetch</button>
+    </div>
+    <p style="font-size:.72rem;color:var(--text-faint);margin-top:-.3rem">Each AO3 page has up to 20 stories. More pages = longer wait (~1.5s per page).</p>
+    <div class="fetch-msg" id="b-msg"></div>
+    <div id="b-results" style="display:none">
+      <div class="batch-controls">
+        <button class="batch-sel-all" onclick="batchSelectAll(true)">Select all</button>
+        <span style="color:var(--border)">·</span>
+        <button class="batch-sel-all" onclick="batchSelectAll(false)">Deselect all</button>
+        <span style="margin-left:auto;font-size:.73rem;color:var(--text-dim)" id="b-count"></span>
+      </div>
+      <div class="batch-fandom-row">
+        <label>Assign to fandom:</label>
+        <select class="sort-select" id="b-fandom" style="max-width:200px"></select>
+      </div>
+      <div class="batch-list" id="b-list"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeBatchModal()">Cancel</button>
+      <button class="btn btn-primary" id="b-import-btn" onclick="importBatchSelected()" style="display:none">Import Selected</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Modal -->
+<div class="overlay hidden" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modal-title">Add Story</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div>
+      <div class="fetch-bar">
+        <span style="color:var(--text-faint);font-size:.83rem">🔗</span>
+        <input id="f-fetch-url" type="url" placeholder="Paste an AO3 or FFN URL to auto-fill…">
+        <button class="btn btn-ghost btn-sm" onclick="fetchFromUrl()" id="f-fetch-btn">Fetch</button>
+      </div>
+      <div class="fetch-msg" id="f-fetch-msg"></div>
+    </div>
+    <div class="fetch-divider">or fill in manually</div>
+    <div class="form-grid">
+      <div class="fg span2"><label>Title *</label><input id="f-title" type="text" placeholder="Story title"></div>
+      <div class="fg"><label>Author *</label><input id="f-author" type="text" placeholder="Author name"></div>
+      <div class="fg"><label>Fandom *</label><select id="f-fandom" onchange="updateCrossoverOptions()"></select></div>
+      <div class="fg" style="display:flex;align-items:center;gap:.5rem;padding-top:1.4rem">
+        <input type="checkbox" id="f-crossover" onchange="toggleCrossoverSection()" style="accent-color:var(--accent);width:14px;height:14px;flex-shrink:0">
+        <label for="f-crossover" style="margin:0;cursor:pointer">Crossover?</label>
+      </div>
+      <div class="fg span2" id="f-crossover-section" style="display:none">
+        <label>Crosses over with <span class="hint">(pick all that apply)</span></label>
+        <div id="f-crossover-checks" style="display:flex;flex-wrap:wrap;gap:.42rem;padding:.25rem 0;max-height:120px;overflow-y:auto"></div>
+      </div>
+      <div class="fg span2"><label>URL</label><input id="f-url" type="url" placeholder="https://archiveofourown.org/works/…"></div>
+      <div class="fg"><label>Platform</label>
+        <select id="f-platform">
+          <option value="AO3">AO3</option><option value="FFN">FFN</option>
+          <option value="SpaceBattles">SpaceBattles</option><option value="SufficientVelocity">SufficientVelocity</option>
+          <option value="Wattpad">Wattpad</option><option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="fg"><label>Story Status</label>
+        <select id="f-status">
+          <option value="ongoing">Ongoing</option><option value="complete">Complete</option>
+          <option value="hiatus">Hiatus</option><option value="abandoned">Abandoned</option>
+        </select>
+      </div>
+      <div class="fg"><label>My Reading Status</label>
+        <select id="f-readstatus">
+          <option value="">— Unset</option><option value="want">📋 Want to Read</option>
+          <option value="reading">📖 Reading</option><option value="on-hold">⏸ On Hold</option>
+          <option value="read">✅ Read</option><option value="re-read">🔁 Re-read</option>
+          <option value="dropped">🚫 Dropped</option>
+        </select>
+      </div>
+      <div class="fg"><label>Word Count</label><input id="f-wc" type="number" placeholder="0" min="0"></div>
+      <div class="fg"><label>Published Date</label><input id="f-date" type="date"></div>
+      <div class="fg"><label>Chapters Read</label><input id="f-chapters-read" type="number" placeholder="—" min="0"></div>
+      <div class="fg"><label>Chapters Total <span class="hint">(0 = unknown)</span></label><input id="f-chapters-total" type="number" placeholder="—" min="0"></div>
+      <div class="fg"><label>Last Chapter Date <span class="hint">(auto-set from scraper)</span></label><input id="f-fandom-updated" type="date"></div>
+      <div class="fg"><label>Kudos</label><input id="f-kudos" type="number" placeholder="0" min="0"></div>
+      <div class="fg"><label>Bookmarks</label><input id="f-bm" type="number" placeholder="0" min="0"></div>
+      <div class="fg span2 tag-ac-wrap">
+        <label>Tags <span class="hint">(comma-separated)</span></label>
+        <input id="f-tags" type="text" placeholder="slowburn, gen, dark, humor, crossover…" autocomplete="off"
+               oninput="showTagSuggestions()" onblur="setTimeout(hideTagSuggestions,150)" onkeydown="tagKeydown(event)">
+        <div class="tag-ac-drop" id="tag-ac-drop"></div>
+      </div>
+      <div class="fg span2"><label>Summary</label><textarea id="f-summary" placeholder="Brief description…"></textarea></div>
+      <div class="fg span2"><label>My Notes</label><textarea id="f-notes" placeholder="Personal notes, reading progress…"></textarea></div>
+      <div class="fg"><label>My Rating (1–5)</label><input id="f-rating" type="number" placeholder="—" min="1" max="5"></div>
+      <div class="fg"><label>Series Name <span class="hint">(optional)</span></label><input id="f-series" type="text" placeholder="e.g. Ward, Worm Cycle…"></div>
+      <div class="fg"><label>Part # in Series</label><input id="f-series-order" type="number" placeholder="—" min="1"></div>
+      <div class="fg span2" id="f-folder-section" style="display:none">
+        <label>Folders <span class="hint">(check to add to a folder)</span></label>
+        <div id="f-folder-checks" style="display:flex;flex-wrap:wrap;gap:.42rem;padding:.25rem 0"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="del-btn" class="btn btn-danger btn-sm" onclick="deleteStory()" style="display:none;margin-right:auto">🗑 Delete</button>
+      <button id="archive-mark-btn" class="btn btn-ghost btn-sm" onclick="toggleArchivedManually()" style="display:none" title="Toggle archived status without downloading">📦 Mark Archived</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStory()">Save Story</button>
+    </div>
+  </div>
+</div>
+
+<!-- Floating multi-select action bar -->
+<div class="action-bar hidden" id="action-bar">
+  <span class="action-bar-count" id="sel-count">0 selected</span>
+  <div class="action-bar-sep"></div>
+  <button class="btn btn-ghost btn-sm" onclick="selSetReadStatus('want')" title="Mark as Want to Read">📋</button>
+  <button class="btn btn-ghost btn-sm" onclick="selSetReadStatus('reading')" title="Mark as Reading">📖</button>
+  <button class="btn btn-ghost btn-sm" onclick="selSetReadStatus('read')" title="Mark as Read">✅</button>
+  <button class="btn btn-ghost btn-sm" onclick="selSetReadStatus('re-read')" title="Mark as Re-read">🔁</button>
+  <button class="btn btn-ghost btn-sm" onclick="selSetReadStatus('dropped')" title="Mark as Dropped">🚫</button>
+  <div class="action-bar-sep"></div>
+  <select class="sort-select" id="sel-folder-target" style="width:auto;font-size:.76rem" onchange="if(this.value)selAddToFolder()">
+    <option value="">📁 Add to folder…</option>
+  </select>
+  <div class="action-bar-sep"></div>
+  <button class="btn btn-danger btn-sm" onclick="selDelete()">🗑 Delete</button>
+  <button class="btn btn-ghost btn-sm" onclick="clearSelection()">✕</button>
+</div>
+
+<script>
+// ── Fandoms ───────────────────────────────────────────────────────────────────
+const DEFAULT_FANDOMS = {
+  'worm':          {label:'Worm / Parahumans',color:'#f4c430',builtin:true},
+  'murder-drones': {label:'Murder Drones',    color:'#e03030',builtin:true},
+  'iron-lung':     {label:'Iron Lung',         color:'#1db5c9',builtin:true},
+  'owl-house':     {label:'The Owl House',     color:'#b040d0',builtin:true},
+  'cyberpunk':     {label:'Cyberpunk',         color:'#ccff00',builtin:true},
+};
+let FANDOMS = {...DEFAULT_FANDOMS};
+
+function loadFandoms() {
+  const raw = localStorage.getItem('fictracker-fandoms');
+  if (raw) FANDOMS = {...DEFAULT_FANDOMS, ...JSON.parse(raw)};
+}
+function saveFandoms() {
+  const custom={};
+  for(const[k,v] of Object.entries(FANDOMS)) if(!v.builtin) custom[k]=v;
+  localStorage.setItem('fictracker-fandoms', JSON.stringify(custom));
+}
+function populateFandomSelects(preferredKey) {
+  const opts = Object.entries(FANDOMS).map(([k,f])=>`<option value="${k}">${f.label}</option>`).join('');
+  // Add Story modal — pre-select as before
+  const af=document.getElementById('f-fandom'); if(af){const cur=preferredKey||af.value;af.innerHTML=opts;if(cur&&FANDOMS[cur])af.value=cur;}
+  // Batch modal — always start with a placeholder so user must confirm the fandom
+  const bf=document.getElementById('b-fandom'); if(bf){
+    const cur=preferredKey||bf.value;
+    bf.innerHTML=`<option value="">— Choose fandom —</option>`+opts;
+    if(cur&&FANDOMS[cur]) bf.value=cur;
+  }
+}
+
+// Try to guess a fandom key from an AO3 tag URL
+function guessFandomFromUrl(url){
+  const lower=url.toLowerCase();
+  let best=null, bestScore=0;
+  for(const[k,f] of Object.entries(FANDOMS)){
+    // Score by how many words from the label appear in the URL
+    const words=f.label.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2);
+    const score=words.filter(w=>lower.includes(w)).length;
+    if(score>bestScore){bestScore=score;best=k;}
+  }
+  return bestScore>0?best:null;
+}
+
+// ── Add-fandom ────────────────────────────────────────────────────────────────
+const SWATCH_COLORS=['#f4c430','#e03030','#1db5c9','#b040d0','#ccff00','#ff6b6b','#4ecdc4','#45b7d1','#96ceb4','#ff9f43','#a29bfe','#fd79a8','#6c5ce7','#00b894','#e17055'];
+let afPickedColor='#7c6cff';
+function toggleAddFandomForm(){
+  const form=document.getElementById('add-fandom-form');
+  const isOpen=form.classList.toggle('open');
+  if(isOpen){
+    afPickedColor=SWATCH_COLORS[Math.floor(Math.random()*SWATCH_COLORS.length)];
+    document.getElementById('af-color').value=afPickedColor;
+    renderSwatches(); document.getElementById('af-name').value=''; document.getElementById('af-name').focus();
+  }
+}
+function renderSwatches(){
+  document.getElementById('af-swatches').innerHTML=SWATCH_COLORS.map(c=>
+    `<span class="swatch${c===afPickedColor?' picked':''}" style="background:${c}" onclick="pickSwatch('${c}')" title="${c}"></span>`
+  ).join('');
+}
+function pickSwatch(c){afPickedColor=c;document.getElementById('af-color').value=c;renderSwatches();}
+function syncColorInput(){afPickedColor=document.getElementById('af-color').value;renderSwatches();}
+function saveNewFandom(){
+  const name=document.getElementById('af-name').value.trim(); if(!name){document.getElementById('af-name').focus();return;}
+  const key=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  if(FANDOMS[key]){document.getElementById('af-name').select();return;}
+  FANDOMS[key]={label:name,color:afPickedColor};
+  activeFandoms.add(key); saveFandoms(); populateFandomSelects(key); toggleAddFandomForm(); render();
+}
+function deleteFandom(key,e){
+  e.stopPropagation(); if(FANDOMS[key]?.builtin) return;
+  const count=stories.filter(s=>s.fandom===key).length;
+  if(count>0 && !window.__confirmFandomDelete) {
+    window.__confirmFandomDelete=key;
+    const btn=e.currentTarget; btn.textContent='Sure?';
+    setTimeout(()=>{if(window.__confirmFandomDelete===key){btn.textContent='✕';window.__confirmFandomDelete=null;}},2500);
+    return;
+  }
+  window.__confirmFandomDelete=null;
+  delete FANDOMS[key]; activeFandoms.delete(key);
+  if(activeFandoms.size===0) Object.keys(FANDOMS).forEach(k=>activeFandoms.add(k));
+  saveFandoms(); populateFandomSelects(); render();
+}
+
+// ── Sample data ───────────────────────────────────────────────────────────────
+const SAMPLES = [
+  {id:'s1',title:'Taylor Varga',author:'mpow',fandom:'worm',url:'https://www.fanfiction.net/s/11070580/1/Taylor-Varga',platform:'FFN',status:'ongoing',readStatus:'reading',wordCount:2100000,pubDate:'2015-06-01',kudos:0,bookmarks:0,tags:['crack','gen','humor','very long','sea creatures'],summary:"Taylor triggers with a deep connection to the ocean's most tentacled inhabitants. Things get very weird very fast.",notes:'Somehow 2M+ words and still going.',personalRating:5,dateAdded:'2024-01-10'},
+  {id:'s2',title:'Atonement',author:'SeerBlue',fandom:'worm',url:'',platform:'AO3',status:'abandoned',readStatus:'read',wordCount:326000,pubDate:'2015-02-14',kudos:4200,bookmarks:680,tags:['villain taylor','dark','redemption arc','team undersiders','complex morality'],summary:'Taylor triggers differently and approaches heroism from a place of guilt. Explores what it means to make amends in a world that doesn\'t want them.',notes:'One of the best AUs even incomplete.',personalRating:5,dateAdded:'2024-02-01'},
+  {id:'s3',title:'Worm: Crawl',author:'VermillionBird',fandom:'worm',url:'',platform:'SpaceBattles',status:'ongoing',readStatus:'want',wordCount:540000,pubDate:'2020-08-10',kudos:0,bookmarks:0,tags:['si','rational','worldbuilding','slow build','gen'],summary:'A self-insert who actually knows the source material navigates Brockton Bay, trying to change things without breaking them.',notes:'Very good writing, realistic consequences.',personalRating:4,dateAdded:'2024-02-28'},
+  {id:'s4',title:'Static Shock',author:'MagnaCthulhu',fandom:'murder-drones',url:'',platform:'AO3',status:'complete',readStatus:'read',wordCount:64000,pubDate:'2022-11-01',kudos:1840,bookmarks:230,tags:['uzi/n','post-canon','hurt/comfort','found family','character study'],summary:'After the pilot, N has to figure out what defying his programming means when someone actually believes in him.',notes:'Very well characterized N.',personalRating:4,dateAdded:'2024-03-05'},
+  {id:'s5',title:'Glitchcore',author:'disassembly_line',fandom:'murder-drones',url:'',platform:'AO3',status:'ongoing',readStatus:'reading',wordCount:118000,pubDate:'2023-03-20',kudos:3200,bookmarks:510,tags:['uzi/n','mystery','horror elements','slowburn','team dynamics','solver'],summary:'The Solver is not done with Uzi. N and the others must keep her grounded while the truth about JCJenson unravels.',notes:'Slow burn done right.',personalRating:5,dateAdded:'2024-03-10'},
+  {id:'s6',title:'Dead Signal',author:'VoidFrequency',fandom:'murder-drones',url:'',platform:'AO3',status:'hiatus',readStatus:'want',wordCount:37000,pubDate:'2023-07-15',kudos:890,bookmarks:140,tags:['gen','horror','mystery','lore expansion','worker drones'],summary:'A worker drone picks up a signal that shouldn\'t exist. What follows turns the colony\'s understanding of its own history upside down.',notes:'Great atmosphere, hope it continues.',personalRating:4,dateAdded:'2024-04-01'},
+  {id:'s7',title:'Depth Below Depth',author:'SilentCurrent',fandom:'iron-lung',url:'',platform:'AO3',status:'complete',readStatus:'read',wordCount:18000,pubDate:'2023-01-10',kudos:720,bookmarks:115,tags:['horror','introspective','character study','gen','visceral','atmospheric'],summary:"What went through the diver's mind in those last hours. An exploration of isolation, madness, and the terrible beauty of the deep.",notes:'Short and perfect. Read in one sitting.',personalRating:5,dateAdded:'2024-04-05'},
+  {id:'s8',title:'Signal Lost',author:'BathysphereBlues',fandom:'iron-lung',url:'',platform:'AO3',status:'complete',readStatus:null,wordCount:9500,pubDate:'2023-06-15',kudos:390,bookmarks:62,tags:['horror','second person','atmospheric','dread','short'],summary:'You are in the Iron Lung. The radio crackles. The creature outside is closer than yesterday.',notes:'',personalRating:4,dateAdded:'2024-04-10'},
+  {id:'s9',title:'The World Between Worlds',author:'LumityShipper',fandom:'owl-house',url:'',platform:'AO3',status:'complete',readStatus:'read',wordCount:95000,pubDate:'2022-07-01',kudos:5600,bookmarks:880,tags:['lumity','post-s2','fix-it','fluff','adventure','reunion'],summary:"Luz finds a way back to the Boiling Isles faster than expected. The reunion is everything — but the Emperor's Coven isn't finished.",notes:'The fix-it fic to end all fix-it fics.',personalRating:5,dateAdded:'2024-01-15'},
+  {id:'s10',title:'Hollow Bones',author:'nightwitch_ao3',fandom:'owl-house',url:'',platform:'AO3',status:'ongoing',readStatus:'reading',wordCount:203000,pubDate:'2022-09-12',kudos:7800,bookmarks:1350,tags:['lumity','amity-centric','dark','hurt/comfort','slowburn','angst','political intrigue'],summary:"Amity is chosen by the Emperor as a direct vassal and must navigate her new position while hiding her relationship with Luz.",notes:'Emotionally devastating in the best way.',personalRating:5,dateAdded:'2024-01-20'},
+  {id:'s11',title:'Witches in Winter',author:'GlyphAndGrace',fandom:'owl-house',url:'',platform:'AO3',status:'complete',readStatus:'read',wordCount:44000,pubDate:'2023-02-14',kudos:2100,bookmarks:320,tags:['lumity','fluff','holiday','found family','post-canon'],summary:"A found family navigates their first Galdrstide together. Luz learns what holidays mean in the Boiling Isles.",notes:'Pure wholesome fluff.',personalRating:4,dateAdded:'2024-05-01'},
+  {id:'s12',title:'Chrome and Conscience',author:'NightCityWriter',fandom:'cyberpunk',url:'',platform:'AO3',status:'complete',readStatus:'read',wordCount:142000,pubDate:'2022-01-20',kudos:3400,bookmarks:590,tags:['v/johnny','gen','introspective','post-game','character study','grief'],summary:"After the ending, V has to figure out how to live with a ghost in their head and a city that never stops bleeding.",notes:'Excellent interiority.',personalRating:4,dateAdded:'2024-05-10'},
+  {id:'s13',title:'Neon Veins',author:'cyberpsychosis_fic',fandom:'cyberpunk',url:'',platform:'AO3',status:'ongoing',readStatus:'want',wordCount:78000,pubDate:'2022-08-05',kudos:2100,bookmarks:380,tags:['oc','worldbuilding','corpo arc','action','cybernetics','noir'],summary:"A corpo fixer navigates Night City's power struggles after a job gone wrong exposes Militech's darkest project.",notes:'Great worldbuilding.',personalRating:4,dateAdded:'2024-05-15'},
+  {id:'s14',title:'Dead Reckoning',author:'jackbyrneson',fandom:'cyberpunk',url:'',platform:'AO3',status:'complete',readStatus:'read',wordCount:62000,pubDate:'2023-01-30',kudos:1600,bookmarks:270,tags:['v/panam','romance','road trip','found family','bittersweet'],summary:"V and Panam take the long road out of Night City. What happens when you actually get what you thought you wanted.",notes:'The ending wrecked me.',personalRating:5,dateAdded:'2024-06-01'},
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let stories=[], activeFandoms=new Set(Object.keys(FANDOMS)), activeTags=new Set(), activePlats=new Set(), editingId=null, fandomFilterMode='include';
+let selectedIds=new Set(), activeFolder=null, lastSelectedId=null, currentPage=1, activeSeries=null;
+let activeAuthor=null;
+const PAGE_SIZE=25;
+
+// ── Folders ───────────────────────────────────────────────────────────────────
+let FOLDERS={};
+function loadFolders(){const r=localStorage.getItem('fictracker-folders');if(r)FOLDERS=JSON.parse(r);}
+function saveFolders(){localStorage.setItem('fictracker-folders',JSON.stringify(FOLDERS));}
+function toggleAddFolderForm(){
+  const f=document.getElementById('add-folder-form'),open=f.classList.toggle('open');
+  if(open){document.getElementById('af2-name').value='';document.getElementById('af2-name').focus();}
+}
+function saveNewFolder(){
+  const name=document.getElementById('af2-name').value.trim();if(!name)return;
+  FOLDERS['fld'+Date.now()]={name};
+  saveFolders();toggleAddFolderForm();render();
+}
+function deleteFolder(id){
+  delete FOLDERS[id];
+  stories.forEach(s=>{if(s.folderIds)s.folderIds=s.folderIds.filter(x=>x!==id);});
+  if(activeFolder===id)activeFolder=null;
+  save();saveFolders();render();
+}
+function toggleFolderFilter(id){activeFolder=activeFolder===id?null:id;render();}
+function renderFolderList(){
+  const el=document.getElementById('folder-list');if(!el)return;
+  const entries=Object.entries(FOLDERS);
+  if(!entries.length){el.innerHTML=`<div style="font-size:.72rem;color:var(--text-faint);padding:.2rem .38rem">No folders yet</div>`;
+  }else{
+    el.innerHTML=entries.map(([id,f])=>{
+      const cnt=stories.filter(s=>(s.folderIds||[]).includes(id)).length;
+      return `<div class="folder-item${activeFolder===id?' active':''}" onclick="toggleFolderFilter('${id}')">
+        <span>📁</span><span style="flex:1">${esc(f.name)}</span>
+        <span class="folder-count">${cnt}</span>
+        <button class="del-folder" onclick="deleteFolder('${id}');event.stopPropagation()">✕</button></div>`;
+    }).join('');
+  }
+  // Populate action bar folder picker
+  const sel=document.getElementById('sel-folder-target');
+  if(sel)sel.innerHTML=`<option value="">📁 Add to folder…</option>`+entries.map(([id,f])=>`<option value="${id}">${esc(f.name)}</option>`).join('');
+}
+
+// ── Favourite Authors ─────────────────────────────────────────────────────────
+let FAVE_AUTHORS={};
+let editingAuthorId=null;
+let _pendingWorks=[]; // temp store for works found during refresh
+
+function loadAuthors(){
+  const r=localStorage.getItem('fictracker-authors');
+  if(r) try{FAVE_AUTHORS=JSON.parse(r);}catch{}
+}
+function saveAuthors(){localStorage.setItem('fictracker-authors',JSON.stringify(FAVE_AUTHORS));}
+
+function setActiveAuthor(id){
+  activeAuthor=activeAuthor===id?null:id;
+  render();
+}
+
+function openAuthorModal(id){
+  editingAuthorId=id;
+  const a=id?FAVE_AUTHORS[id]:null;
+  document.getElementById('author-modal-title').textContent=id?'⭐ Edit Author':'⭐ Add Favourite Author';
+  document.getElementById('am-name').value=a?.name||'';
+  document.getElementById('am-platform').value=a?.platform||'AO3';
+  document.getElementById('am-url').value=a?.profileUrl||'';
+  document.getElementById('am-notes').value=a?.notes||'';
+  document.getElementById('am-del').style.display=id?'':'none';
+  document.getElementById('author-overlay').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('am-name').focus(),40);
+}
+function closeAuthorModal(){
+  document.getElementById('author-overlay').classList.add('hidden');
+  editingAuthorId=null;
+}
+function saveAuthor(){
+  const name=document.getElementById('am-name').value.trim();
+  if(!name){alert('Author name is required.');return;}
+  const id=editingAuthorId||('fav'+Date.now());
+  FAVE_AUTHORS[id]={
+    name,
+    platform:document.getElementById('am-platform').value,
+    profileUrl:document.getElementById('am-url').value.trim(),
+    notes:document.getElementById('am-notes').value.trim(),
+  };
+  saveAuthors();closeAuthorModal();render();
+}
+function deleteAuthor(id){
+  if(!confirm(`Remove "${FAVE_AUTHORS[id]?.name}" from favourites?`)) return;
+  delete FAVE_AUTHORS[id];
+  if(activeAuthor===id) activeAuthor=null;
+  saveAuthors();closeAuthorModal();render();
+}
+
+function renderAuthorList(){
+  const el=document.getElementById('author-list');if(!el) return;
+  const entries=Object.entries(FAVE_AUTHORS);
+  if(!entries.length){
+    el.innerHTML=`<div style="font-size:.72rem;color:var(--text-faint);padding:.2rem .38rem">No favourite authors yet</div>`;
+    return;
+  }
+  el.innerHTML=entries.map(([id,a])=>{
+    const cnt=stories.filter(s=>s.author&&s.author.toLowerCase()===a.name.toLowerCase()).length;
+    const isActive=activeAuthor===id;
+    const refreshBtn=a.profileUrl?`<button class="author-action" onclick="refreshAuthor('${id}');event.stopPropagation()" title="Check for new works">🔄</button>`:'';
+    return `<div class="author-item${isActive?' active':''}" onclick="setActiveAuthor('${id}')">
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(a.name)}">${esc(a.name)}</span>
+      <span class="folder-count">${cnt}</span>
+      ${refreshBtn}
+      <button class="author-action" onclick="openAuthorModal('${id}');event.stopPropagation()" title="Edit">✎</button>
+    </div>`;
+  }).join('');
+}
+
+async function refreshAuthor(id){
+  const a=FAVE_AUTHORS[id];
+  if(!a||!a.profileUrl){alert('Add a works page URL to this author first.');return;}
+
+  document.getElementById('author-results-title').textContent=`Checking ${a.name}…`;
+  document.getElementById('author-results-body').innerHTML=
+    `<div style="color:var(--text-faint);text-align:center;padding:1.5rem">Scraping author page…</div>`;
+  document.getElementById('author-results-overlay').classList.remove('hidden');
+
+  const libraryUrls=new Set(
+    stories.map(s=>(s.url||'').replace(/[?#].*/,'')).filter(Boolean)
+  );
+
+  try{
+    const resp=await fetch(`${SERVER}/fandom?url=${encodeURIComponent(a.profileUrl)}&pages=2`);
+    const data=await resp.json();
+    if(!data.ok) throw new Error(data.error||'Scrape failed');
+
+    const works=data.works||[];
+    _pendingWorks=works; // store for addAuthorWork()
+    const newWorks=works.filter(w=>!libraryUrls.has((w.url||'').replace(/[?#].*/,'')));
+    const inLib=works.filter(w=>libraryUrls.has((w.url||'').replace(/[?#].*/,'')));
+
+    document.getElementById('author-results-title').textContent=`Works by ${a.name}`;
+
+    let html='';
+    if(!works.length){
+      html=`<div style="color:var(--text-faint);font-size:.82rem">No works found — check the profile URL in the author settings.</div>`;
+    } else {
+      if(newWorks.length){
+        html+=`<div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);font-weight:700;margin-bottom:.3rem">✨ Not in library yet (${newWorks.length})</div>`;
+        html+=newWorks.map((w,i)=>{
+          const wi=works.indexOf(w);
+          return `<div class="author-results-work">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:.83rem;font-weight:600;color:var(--text)">${esc(w.title||'Untitled')}</div>
+              <div style="font-size:.72rem;color:var(--text-dim);margin:.1rem 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((w.summary||'').slice(0,120))}${(w.summary||'').length>120?'…':''}</div>
+              <div style="font-size:.68rem;color:var(--text-faint)">${w.wordCount?fmtW(w.wordCount)+'  ·  ':''}${esc(w.status||'')}</div>
+            </div>
+            <button class="btn btn-primary btn-xs" style="flex-shrink:0" onclick="addAuthorWork(${wi})">＋ Add</button>
+          </div>`;
+        }).join('');
+      } else {
+        html+=`<div style="color:var(--text-dim);font-size:.82rem;padding:.2rem 0">All found works are already in your library ✓</div>`;
+      }
+      if(inLib.length){
+        html+=`<details style="margin-top:.7rem">
+          <summary style="font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-faint);cursor:pointer;font-weight:700;user-select:none">
+            Already in library (${inLib.length})</summary>
+          <div style="margin-top:.35rem;display:flex;flex-direction:column;gap:.15rem">
+            ${inLib.map(w=>`<div style="font-size:.77rem;color:var(--text-dim);padding:.15rem 0">${esc(w.title||'Untitled')}</div>`).join('')}
+          </div>
+        </details>`;
+      }
+    }
+    document.getElementById('author-results-body').innerHTML=html;
+  }catch(err){
+    document.getElementById('author-results-body').innerHTML=
+      `<div style="color:#f87171;font-size:.82rem">Error: ${esc(err.message)}</div>`;
+  }
+}
+
+function addAuthorWork(idx){
+  const w=_pendingWorks[idx];
+  if(!w) return;
+  closeAuthorResults();
+  openModal(null);
+  if(w.url)    document.getElementById('f-url').value=w.url;
+  if(w.title)  document.getElementById('f-title').value=w.title;
+  if(w.author) document.getElementById('f-author').value=w.author;
+  if(w.summary)document.getElementById('f-summary').value=w.summary;
+  if(w.wordCount)document.getElementById('f-wc').value=w.wordCount;
+  if(w.status) document.getElementById('f-status').value=w.status;
+  if(w.kudos)  document.getElementById('f-kudos').value=w.kudos;
+  if(w.bookmarks)document.getElementById('f-bm').value=w.bookmarks;
+  if(w.platform)document.getElementById('f-platform').value=w.platform;
+  if(w.pubDate)document.getElementById('f-date').value=w.pubDate;
+  if(w.fandomUpdatedAt)document.getElementById('f-fandom-updated').value=w.fandomUpdatedAt;
+  if(w.chaptersTotal)document.getElementById('f-chapters-total').value=w.chaptersTotal;
+  if(w.tags&&w.tags.length)document.getElementById('f-tags').value=w.tags.join(', ');
+  if(w.fandom){
+    const sel=document.getElementById('f-fandom');
+    for(const opt of sel.options){if(opt.value===w.fandom){sel.value=w.fandom;break;}}
+  }
+  // Trigger URL fetch to fill in anything missing
+  if(w.url&&(!w.wordCount||!w.kudos)){
+    document.getElementById('f-url').dispatchEvent(new Event('change'));
+  }
+}
+function closeAuthorResults(){
+  document.getElementById('author-results-overlay').classList.add('hidden');
+}
+
+// ── Multi-select ──────────────────────────────────────────────────────────────
+function toggleSelect(id,e){
+  e.stopPropagation();
+  if(e.shiftKey && lastSelectedId && lastSelectedId!==id){
+    const visible=filtered().map(s=>s.id);
+    const a=visible.indexOf(lastSelectedId), b=visible.indexOf(id);
+    if(a!==-1 && b!==-1){
+      const [lo,hi]=[Math.min(a,b),Math.max(a,b)];
+      visible.slice(lo,hi+1).forEach(sid=>{
+        selectedIds.add(sid);
+        _patchCardSel(sid,true);
+      });
+      updateSelectionBar();
+      return;
+    }
+  }
+  const nowSel=!selectedIds.has(id);
+  if(nowSel) selectedIds.add(id); else selectedIds.delete(id);
+  lastSelectedId=id;
+  _patchCardSel(id,nowSel);
+  updateSelectionBar();
+}
+function _patchCardSel(id,sel){
+  const card=document.querySelector(`.story-card[data-id="${id}"]`);
+  if(!card) return;
+  card.classList.toggle('sel',sel);
+  const cb=card.querySelector('input[type=checkbox]');
+  if(cb) cb.checked=sel;
+}
+function clearSelection(){
+  selectedIds.forEach(id=>_patchCardSel(id,false));
+  selectedIds.clear();lastSelectedId=null;updateSelectionBar();
+}
+function updateSelectionBar(){
+  const bar=document.getElementById('action-bar'),cnt=selectedIds.size;
+  document.getElementById('sel-count').textContent=`${cnt} selected`;
+  bar.classList.toggle('hidden',cnt===0);
+}
+function selDelete(){
+  if(!selectedIds.size)return;
+  stories=stories.filter(s=>!selectedIds.has(s.id));
+  selectedIds.clear();save();render();
+}
+function selSetReadStatus(rs){
+  stories.forEach(s=>{if(selectedIds.has(s.id))s.readStatus=rs;});
+  selectedIds.clear();save();render();
+}
+function selAddToFolder(){
+  const fid=document.getElementById('sel-folder-target').value;if(!fid)return;
+  stories.forEach(s=>{if(selectedIds.has(s.id)){if(!s.folderIds)s.folderIds=[];if(!s.folderIds.includes(fid))s.folderIds.push(fid);}});
+  document.getElementById('sel-folder-target').value='';
+  selectedIds.clear();save();render();
+}
+
+async function load(){
+  loadFandoms();loadFolders();loadAuthors();activeFandoms=new Set(Object.keys(FANDOMS));
+  if(SERVED_FROM_SERVER){
+    try{
+      const r=await fetch(SERVER+'/data');
+      const d=await r.json();
+      if(d.stories && d.stories.length){
+        stories=d.stories;
+        // Also restore fandoms/folders from server if present
+        if(d.fandoms) { try{const f=JSON.parse(d.fandoms);FANDOMS={...FANDOMS,...f};}catch{} }
+        if(d.folders) { try{FOLDERS=JSON.parse(d.folders);}catch{} }
+        activeFandoms=new Set(Object.keys(FANDOMS));
+        populateFandomSelects(); render(); return;
+      }
+    }catch(e){ console.warn('Server load failed, using localStorage',e); }
+  }
+  const raw=localStorage.getItem('fictracker2');
+  stories=raw?JSON.parse(raw):SAMPLES.map(s=>({...s}));
+  if(!raw) save(); populateFandomSelects();
+}
+function save(){
+  localStorage.setItem('fictracker2',JSON.stringify(stories));
+  if(SERVED_FROM_SERVER){
+    // Save all state to server — fire and forget
+    const payload={
+      stories,
+      fandoms: localStorage.getItem('fictracker-fandoms')||'{}',
+      folders: localStorage.getItem('fictracker-folders')||'{}',
+    };
+    fetch(SERVER+'/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      .catch(()=>{}); // silent — localStorage is the backup
+  }
+}
+
+// ── Read status ───────────────────────────────────────────────────────────────
+const RS_ORDER=['want','reading','on-hold','read','re-read','dropped'];
+const RS_INFO={
+  want:      {label:'📋 Want',    cls:'rs-want'},
+  reading:   {label:'📖 Reading', cls:'rs-reading'},
+  'on-hold': {label:'⏸ On Hold', cls:'rs-onhold'},
+  read:      {label:'✅ Read',    cls:'rs-read'},
+  're-read': {label:'🔁 Re-read', cls:'rs-reread'},
+  dropped:   {label:'🚫 Dropped', cls:'rs-dropped'},
+};
+function cycleReadStatus(id,e){
+  e.stopPropagation();
+  const s=stories.find(x=>x.id===id); if(!s) return;
+  const cur=s.readStatus; const idx=RS_ORDER.indexOf(cur);
+  s.readStatus=idx===-1?RS_ORDER[0]:(idx<RS_ORDER.length-1?RS_ORDER[idx+1]:null);
+  save(); render(true);
+}
+const RS_SORT={want:0,reading:1,'on-hold':2,read:3,'re-read':4,dropped:5};
+
+// ── Hype ──────────────────────────────────────────────────────────────────────
+function hype(s){
+  const total=(s.kudos||0)+(s.bookmarks||0)*3; if(!s.pubDate||total===0) return 0;
+  const weeks=Math.max(1,(Date.now()-new Date(s.pubDate))/604800000);
+  return Math.round(total/Math.sqrt(weeks));
+}
+function hypeClass(h){return h>=400?'hype-hot':h>=100?'hype-warm':'hype-cool';}
+function hypeIcon(h){return h>=400?'🔥':h>=100?'✨':'';}
+
+// ── Formatters ────────────────────────────────────────────────────────────────
+function fmtW(n){
+  if(!n) return '?';
+  if(n>=1e6) return (n/1e6).toFixed(1)+'M words';
+  if(n>=1e3) return Math.round(n/1e3)+'k words';
+  return n+' words';
+}
+function fmtN(n){if(!n||n===0) return '';return n>=1000?(n/1000).toFixed(1)+'k':String(n);}
+function fmtTime(wc){
+  if(!wc||wc<500) return '';
+  const mins=Math.round(wc/250);
+  if(mins<60) return `~${mins}m read`;
+  const h=Math.floor(mins/60),m=mins%60;
+  return m>0?`~${h}h ${m}m read`:`~${h}h read`;
+}
+
+// ── Recommendations ───────────────────────────────────────────────────────────
+let _tagWeightCache=null;
+function getTagWeights(){
+  if(_tagWeightCache) return _tagWeightCache;
+  const weights={};
+  // Accumulate scores from stories rated 4–5 stars and marked read
+  stories.filter(s=>s.readStatus==='read'&&(s.personalRating||0)>=4).forEach(s=>{
+    (s.tags||[]).forEach(t=>{weights[t]=(weights[t]||0)+(s.personalRating||4);});
+  });
+  // Normalize by √frequency so common tags like "angst" don't dominate
+  const freq={};
+  stories.forEach(s=>(s.tags||[]).forEach(t=>freq[t]=(freq[t]||0)+1));
+  Object.keys(weights).forEach(t=>{weights[t]=weights[t]/Math.sqrt(freq[t]||1);});
+  _tagWeightCache=weights;
+  return weights;
+}
+function computeRecommendedScore(s){
+  const w=getTagWeights();
+  let score=(s.tags||[]).reduce((sum,t)=>sum+(w[t]||0),0);
+  score+=hype(s)/200; // small hype contribution so untouched queue still has tiebreaking
+  return score;
+}
+
+// ── Refresh all currently-reading ─────────────────────────────────────────────
+async function refreshAllReading(){
+  const btn=document.getElementById('refresh-reading-btn');
+  const toRefresh=stories.filter(s=>
+    s.readStatus==='reading'&&s.url&&
+    (s.url.includes('archiveofourown.org')||s.url.includes('fanfiction.net')||
+     s.url.includes('spacebattles.com')||s.url.includes('sufficientvelocity.com'))
+  );
+  if(!toRefresh.length){alert('No currently-reading stories with a supported URL to refresh.');return;}
+  const orig=btn.textContent; btn.disabled=true;
+  let done=0;
+  for(const s of toRefresh){
+    btn.textContent=`🔔 ${done}/${toRefresh.length}…`;
+    try{
+      const r=await fetch(`${SERVER}/fetch?url=${encodeURIComponent(s.url)}`);
+      const data=await r.json();
+      if(data.ok){
+        const f=data.story;
+        if(f.wordCount)  s.wordCount=f.wordCount;
+        if(f.kudos)      s.kudos=f.kudos;
+        if(f.bookmarks)  s.bookmarks=f.bookmarks;
+        if(f.status)     s.status=f.status;
+        if(f.fandomUpdatedAt) s.fandomUpdatedAt=f.fandomUpdatedAt;
+        // Only update chaptersTotal upward (don't lose info if scraper returns 0)
+        if(f.chaptersTotal&&f.chaptersTotal>(s.chaptersTotal||0)) s.chaptersTotal=f.chaptersTotal;
+        done++;
+      }
+    }catch{}
+  }
+  save(); render(true);
+  btn.textContent=orig; btn.disabled=false;
+}
+
+// ── Filter / sort ─────────────────────────────────────────────────────────────
+function filtered(){
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  const sts=[...document.querySelectorAll('.scb:checked')].map(c=>c.value);
+  const rsts=[...document.querySelectorAll('.rscb:checked')].map(c=>c.value);
+  const srt=document.getElementById('sort-sel').value;
+  let list=stories.filter(s=>{
+    const inActive=activeFandoms.has(s.fandom);
+    if(fandomFilterMode==='include' && !inActive) return false;
+    if(fandomFilterMode==='exclude' && inActive) return false;
+    if(!sts.includes(s.status)) return false;
+    const rs=s.readStatus||'none';
+    if(!rsts.includes(rs)) return false;
+    if(activePlats.size>0 && !activePlats.has(s.platform)) return false;
+    if(activeFolder && !(s.folderIds||[]).includes(activeFolder)) return false;
+    if(activeSeries && s.seriesName!==activeSeries) return false;
+    if(activeCrossoverFilter){
+      if(!s.isCrossover) return false;
+      const key=[s.fandom,...(s.crossoverWith||[])].sort().join(',');
+      if(key!==activeCrossoverFilter) return false;
+    }
+    if(activeTags.size>0 && ![...activeTags].every(t=>(s.tags||[]).includes(t))) return false;
+    if(activeAuthor){const fa=FAVE_AUTHORS[activeAuthor];if(!fa||(s.author||'').toLowerCase()!==fa.name.toLowerCase()) return false;}
+    if(document.getElementById('hide-archived-cb')?.checked && s.archivedAt) return false;
+    if(q){const hay=[s.title,s.author,s.summary,s.notes||'',...(s.tags||[])].join(' ').toLowerCase();if(!hay.includes(q)) return false;}
+    return true;
+  });
+  if(srt==='recommended') _tagWeightCache=null; // recompute fresh each render
+  list.sort((a,b)=>{
+    switch(srt){
+      case 'hype':          return hype(b)-hype(a);
+      case 'recommended':   return computeRecommendedScore(b)-computeRecommendedScore(a);
+      case 'updatedAt':     return new Date(b.fandomUpdatedAt||0)-new Date(a.fandomUpdatedAt||0);
+      case 'kudos':         return (b.kudos||0)-(a.kudos||0);
+      case 'bookmarks':     return (b.bookmarks||0)-(a.bookmarks||0);
+      case 'wordCount':     return (b.wordCount||0)-(a.wordCount||0);
+      case 'personalRating':return (b.personalRating||0)-(a.personalRating||0);
+      case 'readStatus':    return (RS_SORT[a.readStatus]??99)-(RS_SORT[b.readStatus]??99);
+      case 'dateAdded':     return new Date(b.dateAdded)-new Date(a.dateAdded);
+      case 'title':         return a.title.localeCompare(b.title);
+    }
+  });
+  return list;
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render(keepPage=false){
+  if(!keepPage) currentPage=1;
+  renderUpdatesSection(); renderAuthorList(); renderFandomList(); renderFolderList(); renderPlatList(); renderActiveFilters(); renderStatsBar(); updateQueueCount(); renderGrid();
+}
+
+function fmtRelDate(d){
+  if(!d) return '';
+  const days=Math.floor((Date.now()-new Date(d))/86400000);
+  if(days<=0) return 'today';
+  if(days===1) return 'yesterday';
+  if(days<7)  return `${days}d ago`;
+  if(days<30) return `${Math.floor(days/7)}w ago`;
+  if(days<365) return `${Math.floor(days/30)}mo ago`;
+  return `${Math.floor(days/365)}y ago`;
+}
+function toggleUpdatesSection(){
+  const open=localStorage.getItem('fictracker-updates-open')!=='0';
+  localStorage.setItem('fictracker-updates-open',open?'0':'1');
+  renderUpdatesSection();
+}
+function renderUpdatesSection(){
+  const el=document.getElementById('updates-list');
+  if(!el) return;
+  const open=localStorage.getItem('fictracker-updates-open')!=='0';
+  document.getElementById('updates-toggle').textContent=open?'▼':'▶';
+  el.style.display=open?'':'none';
+  if(!open) return;
+  const list=stories
+    .filter(s=>(s.readStatus==='reading'||s.readStatus==='want')&&s.fandomUpdatedAt)
+    .sort((a,b)=>new Date(b.fandomUpdatedAt)-new Date(a.fandomUpdatedAt))
+    .slice(0,20);
+  const badge=document.getElementById('updates-count');
+  badge.textContent=list.length?`(${list.length})`:'';
+  if(!list.length){
+    el.innerHTML=`<div style="font-size:.72rem;color:var(--text-faint);padding:.2rem .38rem;line-height:1.5">No updates tracked yet.<br>Use ↻ on a card or<br>🔔 Refresh Reading.</div>`;
+    return;
+  }
+  el.innerHTML=list.map(s=>{
+    const f=FANDOMS[s.fandom]||{color:'#888'};
+    const hasNew=s.readStatus==='reading'&&s.fandomUpdatedAt&&s.lastProgressDate&&s.fandomUpdatedAt>s.lastProgressDate;
+    const title=s.title.length>24?s.title.slice(0,24)+'…':s.title;
+    return `<div class="update-item" onclick="openModal('${s.id}')" title="${esc(s.title)} — ${s.fandomUpdatedAt}">
+      <span class="fandom-dot" style="background:${f.color}"></span>
+      <span class="update-title">${esc(title)}</span>
+      ${hasNew?`<span class="update-new">🔔</span>`:''}
+      <span class="update-date">${fmtRelDate(s.fandomUpdatedAt)}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderFandomList(){
+  const mode=fandomFilterMode;
+  const incBtn=document.getElementById('fdom-include-btn'), exBtn=document.getElementById('fdom-exclude-btn');
+  if(incBtn){
+    incBtn.style.background=mode==='include'?'var(--accent)':'var(--surface2)';
+    incBtn.style.color=mode==='include'?'#fff':'var(--text-dim)';
+    exBtn.style.background=mode==='exclude'?'#e74c3c':'var(--surface2)';
+    exBtn.style.color=mode==='exclude'?'#fff':'var(--text-dim)';
+  }
+  document.getElementById('fandom-list').innerHTML=Object.entries(FANDOMS).map(([k,f])=>{
+    const cnt=stories.filter(s=>s.fandom===k).length;
+    const ticked=activeFandoms.has(k);
+    // In include mode: ticked=visible, unticked=dimmed
+    // In exclude mode: ticked=excluded (red strikethrough), unticked=visible
+    let cls;
+    if(mode==='include') cls=ticked?'visible':'hidden-fandom';
+    else cls=ticked?'excluded':'visible';
+    const del=f.builtin?'': `<button class="del-fandom" onclick="deleteFandom('${k}',event)" title="Remove">✕</button>`;
+    return `<div class="fandom-item ${cls}" onclick="toggleFandom('${k}')">
+      <span class="fandom-dot" style="background:${f.color};cursor:pointer" onclick="openFandomColorEdit('${k}',event)" title="Edit color"></span>
+      <span class="fandom-label">${esc(f.label)}</span>
+      <span class="fandom-count">${cnt}</span>${del}</div>`;
+  }).join('');
+}
+
+function renderPlatList(){
+  const plats=[...new Set(stories.map(s=>s.platform).filter(Boolean))].sort();
+  if(activePlats.size===0) plats.forEach(p=>activePlats.add(p));
+  document.getElementById('plat-list').innerHTML=plats.map(p=>
+    `<label><input type="checkbox" class="pcb" value="${p}" onchange="togglePlat('${p}')" ${activePlats.has(p)?'checked':''}> ${p}</label>`
+  ).join('');
+}
+
+// ── Crossover helpers ─────────────────────────────────────────────────────────
+function toggleCrossoverSection(){
+  const on=document.getElementById('f-crossover').checked;
+  document.getElementById('f-crossover-section').style.display=on?'':'none';
+  if(on) updateCrossoverOptions();
+}
+function updateCrossoverOptions(checked=[]){
+  const primary=document.getElementById('f-fandom').value;
+  const box=document.getElementById('f-crossover-checks');
+  box.innerHTML=Object.entries(FANDOMS)
+    .filter(([k])=>k!==primary)
+    .map(([k,f])=>`<label style="display:flex;align-items:center;gap:.32rem;font-size:.78rem;cursor:pointer;padding:.18rem .4rem;border-radius:4px;background:var(--surface2)">
+      <input type="checkbox" class="f-crossover-cb" value="${k}" ${checked.includes(k)?'checked':''} style="accent-color:var(--accent);width:12px;height:12px">
+      <span style="color:${f.color}">${esc(f.label)}</span></label>`).join('');
+}
+let activeCrossoverFilter=null;
+function setCrossoverFilter(fandoms){
+  // Toggle off if same filter clicked again
+  const key=fandoms.slice().sort().join(',');
+  activeCrossoverFilter=activeCrossoverFilter===key?null:key;
+  render();
+}
+function setSeriesFilter(name){activeSeries=activeSeries===name?null:name;render();}
+function renderActiveFilters(){
+  const el=document.getElementById('active-filters');
+  const tagPills=[...activeTags].map(t=>`<span class="filter-pill" onclick="removeTag('${escAttr(t)}')">🏷 ${esc(t)} ✕</span>`);
+  const folderPill=activeFolder&&FOLDERS[activeFolder]?`<span class="filter-pill" onclick="toggleFolderFilter('${activeFolder}')">📁 ${esc(FOLDERS[activeFolder].name)} ✕</span>`:'';
+  const seriesPill=activeSeries?`<span class="filter-pill" onclick="setSeriesFilter(${JSON.stringify(activeSeries)})">📖 ${esc(activeSeries)} ✕</span>`:'';
+  const crossoverPill=activeCrossoverFilter?`<span class="filter-pill" onclick="activeCrossoverFilter=null;render()">✕ Crossover filter ✕</span>`:'';
+  const authorPill=activeAuthor&&FAVE_AUTHORS[activeAuthor]?`<span class="filter-pill" onclick="setActiveAuthor('${activeAuthor}')">⭐ ${esc(FAVE_AUTHORS[activeAuthor].name)} ✕</span>`:'';
+  el.innerHTML=folderPill+seriesPill+crossoverPill+authorPill+tagPills.join('');
+}
+
+function renderStatsBar(){
+  const f=filtered(), tw=stories.reduce((a,s)=>a+(s.wordCount||0),0);
+  document.getElementById('stats-bar').innerHTML=`
+    <div class="stat-chip">Showing <b>${f.length}</b> of <b>${stories.length}</b></div>
+    <div class="stat-chip">Total <b>${fmtW(tw)}</b></div>
+    <div class="stat-chip">Complete <b>${stories.filter(s=>s.status==='complete').length}</b></div>
+    <div class="stat-chip">Reading <b>${stories.filter(s=>s.readStatus==='reading').length}</b></div>`;
+}
+
+function goPage(p){currentPage=p;renderGrid();window.scrollTo({top:0,behavior:'smooth'});}
+function renderGrid(){
+  const list=filtered(), grid=document.getElementById('story-grid'), pgEl=document.getElementById('pagination');
+  if(!list.length){
+    grid.innerHTML=`<div class="empty"><div class="empty-icon">📚</div><h2>No stories found</h2><p>Adjust filters or add a new story.</p></div>`;
+    pgEl.style.display='none'; return;
+  }
+  const totalPages=Math.ceil(list.length/PAGE_SIZE);
+  if(currentPage>totalPages) currentPage=totalPages;
+  const page=list.slice((currentPage-1)*PAGE_SIZE, currentPage*PAGE_SIZE);
+  // Pagination bar
+  if(totalPages>1){
+    pgEl.style.display='flex';
+    const btnStyle='padding:.3rem .7rem;border-radius:5px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:.8rem';
+    const activeBtnStyle=btnStyle+';background:var(--accent);color:#fff;border-color:var(--accent)';
+    let pages='';
+    for(let i=1;i<=totalPages;i++){
+      if(i===1||i===totalPages||Math.abs(i-currentPage)<=2)
+        pages+=`<button style="${i===currentPage?activeBtnStyle:btnStyle}" onclick="goPage(${i})">${i}</button>`;
+      else if(Math.abs(i-currentPage)===3)
+        pages+=`<span style="color:var(--text-faint)">…</span>`;
+    }
+    pgEl.innerHTML=
+      `<button style="${btnStyle}" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹ Prev</button>`+
+      pages+
+      `<button style="${btnStyle}" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>Next ›</button>`+
+      `<span style="color:var(--text-faint)">${list.length} stories</span>`;
+  } else { pgEl.style.display='none'; }
+  grid.innerHTML=page.map((s,idx)=>{
+    const f=FANDOMS[s.fandom]||{label:s.fandom,color:'#888'};
+    const h=hype(s), hcls=hypeClass(h), hicon=hypeIcon(h);
+    const tags=(s.tags||[]).slice(0,7).map(t=>
+      `<span class="tag" onclick="addTag('${escAttr(t)}');event.stopPropagation()">${esc(t)}</span>`
+    ).join('');
+    const stars=Array.from({length:5},(_,i)=>
+      `<span class="star ${i<(s.personalRating||0)?'on':''}" onclick="setRating('${s.id}',${i+1});event.stopPropagation()">★</span>`
+    ).join('');
+    const rsi=RS_INFO[s.readStatus];
+    const rsBadge=rsi?`<span class="badge-read ${rsi.cls}" onclick="cycleReadStatus('${s.id}',event)" title="Click to cycle">${rsi.label}</span>`:'';
+    const readTime=fmtTime(s.wordCount);
+    const canRefresh=serverOnline&&s.url&&(s.url.includes('archiveofourown.org')||s.url.includes('fanfiction.net')||s.url.includes('spacebattles.com')||s.url.includes('sufficientvelocity.com'));
+    const isSel=selectedIds.has(s.id);
+    const hasNewChapter=s.readStatus==='reading'&&s.fandomUpdatedAt&&s.lastProgressDate&&s.fandomUpdatedAt>s.lastProgressDate;
+    const chapStr=(s.chaptersRead>0||s.chaptersTotal>0)?`${s.chaptersRead||0}/${s.chaptersTotal||'?'} ch`:'';
+    const folderBadges=(s.folderIds||[]).filter(fid=>FOLDERS[fid]).map(fid=>
+      `<span class="badge-folder" onclick="toggleFolderFilter('${fid}');event.stopPropagation()">📁 ${esc(FOLDERS[fid].name)}</span>`
+    ).join('');
+    const seriesBadge=s.seriesName?`<span class="badge-series" onclick="setSeriesFilter(${JSON.stringify(s.seriesName)});event.stopPropagation()" title="Filter by this series">📖 ${esc(s.seriesName)}${s.seriesOrder?' #'+s.seriesOrder:''}</span>`:'';
+    const crossoverBadge=(s.isCrossover&&(s.crossoverWith||[]).length)?
+      `<span class="badge-crossover" onclick="setCrossoverFilter(${JSON.stringify([s.fandom,...(s.crossoverWith||[])])});event.stopPropagation()" title="Filter by this crossover pair">✕ Crossover: ${(s.crossoverWith||[]).map(k=>(FANDOMS[k]||{label:k}).label).join(', ')}</span>`:
+      s.isCrossover?`<span class="badge-crossover">✕ Crossover</span>`:'';
+
+    return `<div class="story-card${isSel?' sel':''}" data-id="${s.id}" style="--fc:${f.color};animation-delay:${idx*.03}s">
+      <div class="card-stripe" style="background:${f.color}"></div>
+      <div class="card-select"><input type="checkbox" data-id="${s.id}" ${isSel?'checked':''} onclick="toggleSelect('${s.id}',event)"></div>
+      <div class="card-head">
+        <div class="card-title-author">
+          <div class="card-title">${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`:esc(s.title)}</div>
+          <div class="card-author">by ${esc(s.author)}</div>
+        </div>
+        <div class="stars">${stars}</div>
+      </div>
+      ${s.summary?`<div class="card-summary">${esc(s.summary)}</div>`:''}
+      <div class="card-badges">
+        <span class="badge-fandom" style="background:${f.color}1a;color:${f.color}">${f.label}</span>
+        <span class="badge-status s-${s.status}">${s.status}</span>
+        ${rsBadge}
+        ${hasNewChapter?`<span class="badge-new-ch">🔔 New chapter</span>`:''}
+        ${s.archivedAt?`<span class="badge-archived" title="Archived ${s.archivedAt}">📦 Archived</span>`:''}
+        ${s.platform?`<span class="badge-platform">${s.platform}</span>`:''}
+        <span class="badge-words">${fmtW(s.wordCount)}</span>
+        ${chapStr?`<span class="badge-words">${chapStr}</span>`:''}
+        ${readTime?`<span class="badge-time">${readTime}</span>`:''}
+      </div>
+      ${seriesBadge||crossoverBadge?`<div style="margin-bottom:-.2rem;display:flex;gap:.35rem;flex-wrap:wrap">${seriesBadge}${crossoverBadge}</div>`:''}
+      ${tags||folderBadges?`<div class="card-tags">${tags}${folderBadges}</div>`:''}
+      ${s.notes?`<div class="notes-snippet">💬 ${esc(s.notes.slice(0,80))}${s.notes.length>80?'…':''}</div>`:''}
+      <div class="card-footer">
+        ${s.kudos?`<span class="stat-icon">💜 ${fmtN(s.kudos)}</span>`:''}
+        ${s.bookmarks?`<span class="stat-icon">🔖 ${fmtN(s.bookmarks)}</span>`:''}
+        <div class="hype ${hcls}">${h>0?`${hicon} ${h}`:''}</div>
+        <div class="card-actions">
+          ${canRefresh?`<button class="refresh-btn" onclick="refreshCard('${s.id}',event)" title="Refresh stats from ${s.url.includes('ao3')||s.url.includes('archiveofourown')?'AO3':'FFN'}">↻</button>`:''}
+          <button class="btn btn-ghost btn-xs" onclick="openModal('${s.id}')">Edit</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Interactions ──────────────────────────────────────────────────────────────
+function setFandomMode(mode){
+  fandomFilterMode=mode;
+  // Include: all ticked = show everything. Exclude: all ticked = hide everything (click one to reveal it).
+  activeFandoms=new Set(Object.keys(FANDOMS));
+  render();
+}
+function toggleFandom(k){
+  if(activeFandoms.has(k)){
+    // Include mode: prevent deselecting the last visible fandom
+    if(fandomFilterMode==='include' && activeFandoms.size<=1) return;
+    activeFandoms.delete(k);
+  } else {
+    activeFandoms.add(k);
+  }
+  render();
+}
+let _editingFandomKey=null;
+function openFandomColorEdit(k,e){
+  e.stopPropagation();
+  _editingFandomKey=k;
+  const inp=document.getElementById('edit-fandom-color-input');
+  inp.value=FANDOMS[k].color||'#7c6cff';
+  inp.style.left=e.clientX+'px';
+  inp.style.top=e.clientY+'px';
+  inp.click();
+}
+function applyFandomColorEdit(color){
+  if(!_editingFandomKey||!FANDOMS[_editingFandomKey]) return;
+  FANDOMS[_editingFandomKey].color=color;
+  saveFandoms(); populateFandomSelects(); renderFandomList(); renderGrid();
+}
+function togglePlat(p){if(activePlats.has(p)) activePlats.delete(p); else activePlats.add(p); render();}
+function addTag(t){activeTags.add(t);render();}
+function removeTag(t){activeTags.delete(t);render();}
+function setRating(id,r){const s=stories.find(x=>x.id===id);if(s){s.personalRating=s.personalRating===r?0:r;save();render(true);}}
+
+// ── Refresh from URL ──────────────────────────────────────────────────────────
+async function refreshCard(id, e){
+  e.stopPropagation();
+  const btn=e.currentTarget; btn.classList.add('spinning'); btn.disabled=true;
+  const s=stories.find(x=>x.id===id); if(!s){btn.classList.remove('spinning');btn.disabled=false;return;}
+  try{
+    const r=await fetch(`${SERVER}/fetch?url=${encodeURIComponent(s.url)}`);
+    const data=await r.json();
+    if(data.ok){
+      const fresh=data.story;
+      s.wordCount=fresh.wordCount||s.wordCount;
+      s.kudos=fresh.kudos||s.kudos;
+      s.bookmarks=fresh.bookmarks||s.bookmarks;
+      if(fresh.pubDate && /\d{4}/.test(fresh.pubDate)){const d=new Date(fresh.pubDate);if(!isNaN(d)) s.pubDate=d.toISOString().slice(0,10);}
+      if(fresh.status) s.status=fresh.status;
+      if(fresh.fandomUpdatedAt) s.fandomUpdatedAt=fresh.fandomUpdatedAt;
+      if(fresh.chaptersTotal&&fresh.chaptersTotal>(s.chaptersTotal||0)) s.chaptersTotal=fresh.chaptersTotal;
+      save(); render(true);
+    }
+  }catch(err){}
+  btn.classList.remove('spinning'); btn.disabled=false;
+}
+
+// ── Stats modal ───────────────────────────────────────────────────────────────
+function openStatsModal(){
+  const el=document.getElementById('stats-content');
+  const total=stories.length;
+  const totalW=stories.reduce((a,s)=>a+(s.wordCount||0),0);
+  const totalMins=Math.round(totalW/250);
+  const totalH=Math.floor(totalMins/60), totalM=totalMins%60;
+  const readTime=totalMins>=60?`${totalH}h ${totalM}m`:`${totalMins}m`;
+
+  // By fandom
+  const fandomRows=Object.entries(FANDOMS).map(([k,f])=>{
+    const ss=stories.filter(s=>s.fandom===k);
+    const w=ss.reduce((a,s)=>a+(s.wordCount||0),0);
+    return{label:f.label,color:f.color,count:ss.length,words:w};
+  }).filter(r=>r.count>0).sort((a,b)=>b.count-a.count);
+  const maxFC=Math.max(...fandomRows.map(r=>r.count),1);
+
+  // By read status
+  const rsRows=[
+    {key:'reading',label:'📖 Reading'},
+    {key:'read',label:'✅ Read'},
+    {key:'want',label:'📋 Want to Read'},
+    {key:'dropped',label:'🚫 Dropped'},
+    {key:null,label:'— Unset'},
+  ].map(r=>({...r,count:stories.filter(s=>(s.readStatus||null)===r.key).length}))
+   .filter(r=>r.count>0);
+  const maxRS=Math.max(...rsRows.map(r=>r.count),1);
+
+  // By story status
+  const stRows=['complete','ongoing','hiatus','abandoned'].map(st=>({
+    label:st.charAt(0).toUpperCase()+st.slice(1),count:stories.filter(s=>s.status===st).length
+  })).filter(r=>r.count>0);
+  const maxST=Math.max(...stRows.map(r=>r.count),1);
+
+  el.innerHTML=`
+    <div class="stats-grid">
+      <div class="stats-card"><div class="sc-label">Stories Tracked</div><div class="sc-value">${total}</div></div>
+      <div class="stats-card"><div class="sc-label">Total Words</div><div class="sc-value">${fmtW(totalW)}</div><div class="sc-sub">~${readTime} to read everything</div></div>
+      <div class="stats-card"><div class="sc-label">Currently Reading</div><div class="sc-value">${stories.filter(s=>s.readStatus==='reading').length}</div></div>
+      <div class="stats-card"><div class="sc-label">Completed Stories</div><div class="sc-value">${stories.filter(s=>s.status==='complete').length}</div><div class="sc-sub">${Math.round(stories.filter(s=>s.status==='complete').length/Math.max(total,1)*100)}% of library</div></div>
+      <div class="stats-card stats-full">
+        <div class="sc-label">By Fandom</div>
+        ${fandomRows.map(r=>`<div class="stats-row">
+          <div class="stats-row-label"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.color};margin-right:6px"></span>${r.label}</div>
+          <div class="stats-row-bar"><div class="stats-row-fill" style="width:${Math.round(r.count/maxFC*100)}%;background:${r.color}88"></div></div>
+          <div class="stats-row-count">${r.count}</div></div>`).join('')}
+      </div>
+      <div class="stats-card">
+        <div class="sc-label">My Reading Status</div>
+        ${rsRows.map(r=>`<div class="stats-row">
+          <div class="stats-row-label">${r.label}</div>
+          <div class="stats-row-bar"><div class="stats-row-fill" style="width:${Math.round(r.count/maxRS*100)}%;background:var(--accent)88"></div></div>
+          <div class="stats-row-count">${r.count}</div></div>`).join('')}
+      </div>
+      <div class="stats-card">
+        <div class="sc-label">Story Status</div>
+        ${stRows.map(r=>`<div class="stats-row">
+          <div class="stats-row-label">${r.label}</div>
+          <div class="stats-row-bar"><div class="stats-row-fill" style="width:${Math.round(r.count/maxST*100)}%;background:#4ade8088"></div></div>
+          <div class="stats-row-count">${r.count}</div></div>`).join('')}
+      </div>
+    </div>`;
+  document.getElementById('stats-overlay').classList.remove('hidden');
+}
+function closeStatsModal(){document.getElementById('stats-overlay').classList.add('hidden');}
+
+// ── Tag autocomplete ──────────────────────────────────────────────────────────
+function allUsedTags(){
+  const s=new Set(); stories.forEach(x=>(x.tags||[]).forEach(t=>s.add(t))); return [...s].sort();
+}
+function showTagSuggestions(){
+  const input=document.getElementById('f-tags'), drop=document.getElementById('tag-ac-drop');
+  const val=input.value; const parts=val.split(',');
+  const current=parts[parts.length-1].trim().toLowerCase();
+  const existing=parts.slice(0,-1).map(p=>p.trim().toLowerCase()).filter(Boolean);
+  if(!current){drop.classList.remove('open');return;}
+  const matches=allUsedTags().filter(t=>t.includes(current)&&!existing.includes(t)).slice(0,10);
+  if(!matches.length){drop.classList.remove('open');return;}
+  drop.innerHTML=matches.map(t=>`<div class="tag-ac-item" onclick="selectTagSuggestion('${escAttr(t)}')">${esc(t)}</div>`).join('');
+  drop.classList.add('open');
+}
+function hideTagSuggestions(){document.getElementById('tag-ac-drop').classList.remove('open');}
+function selectTagSuggestion(tag){
+  const input=document.getElementById('f-tags');
+  const parts=input.value.split(','); parts[parts.length-1]=tag;
+  input.value=parts.join(', ')+', '; input.focus();
+  hideTagSuggestions();
+}
+function tagKeydown(e){
+  const drop=document.getElementById('tag-ac-drop');
+  if(!drop.classList.contains('open')) return;
+  const items=[...drop.querySelectorAll('.tag-ac-item')];
+  const active=drop.querySelector('.tag-ac-item:hover');
+  if(e.key==='Escape'){hideTagSuggestions();e.preventDefault();}
+  if(e.key==='Tab'&&items.length){e.preventDefault();selectTagSuggestion(items[0].textContent);}
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function openModal(id){
+  editingId=id||null;
+  const del=document.getElementById('del-btn');
+  const archBtn=document.getElementById('archive-mark-btn');
+  document.getElementById('modal-title').textContent=id?'Edit Story':'Add Story';
+  del.style.display=id?'':'none';
+  if(id){
+    const s=stories.find(x=>x.id===id);
+    archBtn.style.display='';
+    archBtn.textContent=s?.archivedAt?'📦 Unmark Archived':'📦 Mark Archived';
+  } else {
+    archBtn.style.display='none';
+  }
+  document.getElementById('f-crossover').checked=false;
+  document.getElementById('f-crossover-section').style.display='none';
+  document.getElementById('f-crossover-checks').innerHTML='';
+  const flds=['f-title','f-author','f-url','f-wc','f-date','f-kudos','f-bm','f-tags','f-summary','f-notes','f-rating','f-series','f-series-order','f-chapters-read','f-chapters-total','f-fandom-updated'];
+  if(id){
+    const s=stories.find(x=>x.id===id); if(!s) return;
+    document.getElementById('f-title').value=s.title||'';
+    document.getElementById('f-author').value=s.author||'';
+    document.getElementById('f-fandom').value=s.fandom||Object.keys(FANDOMS)[0];
+    document.getElementById('f-url').value=s.url||'';
+    document.getElementById('f-platform').value=s.platform||'AO3';
+    document.getElementById('f-status').value=s.status||'ongoing';
+    document.getElementById('f-readstatus').value=s.readStatus||'';
+    document.getElementById('f-wc').value=s.wordCount||'';
+    document.getElementById('f-date').value=s.pubDate||'';
+    document.getElementById('f-kudos').value=s.kudos||'';
+    document.getElementById('f-bm').value=s.bookmarks||'';
+    document.getElementById('f-tags').value=(s.tags||[]).join(', ');
+    document.getElementById('f-summary').value=s.summary||'';
+    document.getElementById('f-notes').value=s.notes||'';
+    document.getElementById('f-rating').value=s.personalRating||'';
+    document.getElementById('f-series').value=s.seriesName||'';
+    document.getElementById('f-series-order').value=s.seriesOrder||'';
+    document.getElementById('f-chapters-read').value=s.chaptersRead||'';
+    document.getElementById('f-chapters-total').value=s.chaptersTotal||'';
+    document.getElementById('f-fandom-updated').value=s.fandomUpdatedAt||'';
+    document.getElementById('f-crossover').checked=!!s.isCrossover;
+    toggleCrossoverSection();
+    if(s.isCrossover) updateCrossoverOptions(s.crossoverWith||[]);
+  } else {
+    flds.forEach(id=>document.getElementById(id).value='');
+    document.getElementById('f-fandom').value=Object.keys(FANDOMS)[0]||'';
+    document.getElementById('f-platform').value='AO3';
+    document.getElementById('f-status').value='ongoing';
+    document.getElementById('f-readstatus').value='';
+  }
+  document.getElementById('f-fetch-url').value='';
+  document.getElementById('f-fetch-msg').textContent='';
+  // Folder checkboxes
+  const folderEntries=Object.entries(FOLDERS);
+  const fsec=document.getElementById('f-folder-section');
+  const fchecks=document.getElementById('f-folder-checks');
+  if(folderEntries.length){
+    fsec.style.display='';
+    const storyFolders=id?(stories.find(x=>x.id===id)?.folderIds||[]):[];
+    fchecks.innerHTML=folderEntries.map(([fid,f])=>
+      `<label style="display:flex;align-items:center;gap:.32rem;font-size:.8rem;cursor:pointer;background:var(--surface2);padding:.22rem .5rem;border-radius:5px;border:1px solid var(--border)">
+        <input type="checkbox" class="f-folder-cb" value="${fid}" ${storyFolders.includes(fid)?'checked':''} style="accent-color:var(--accent)">
+        📁 ${esc(f.name)}</label>`
+    ).join('');
+  } else { fsec.style.display='none'; }
+  document.getElementById('overlay').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('f-title').focus(),50);
+}
+function closeModal(){document.getElementById('overlay').classList.add('hidden');editingId=null;}
+
+function saveStory(){
+  const title=document.getElementById('f-title').value.trim();
+  const author=document.getElementById('f-author').value.trim();
+  if(!title||!author){alert('Title and Author are required.');return;}
+  const tags=document.getElementById('f-tags').value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean);
+  const prevStory=editingId?stories.find(x=>x.id===editingId):null;
+  const today=new Date().toISOString().slice(0,10);
+  const newChaptersRead=parseInt(document.getElementById('f-chapters-read').value)||0;
+  const progressUpdated=!editingId||(newChaptersRead!==(prevStory?.chaptersRead||0));
+  const story={
+    id:editingId||('s'+Date.now()),title,author,
+    fandom:document.getElementById('f-fandom').value,
+    url:document.getElementById('f-url').value.trim(),
+    platform:document.getElementById('f-platform').value,
+    status:document.getElementById('f-status').value,
+    readStatus:document.getElementById('f-readstatus').value||null,
+    wordCount:parseInt(document.getElementById('f-wc').value)||0,
+    pubDate:document.getElementById('f-date').value,
+    kudos:parseInt(document.getElementById('f-kudos').value)||0,
+    bookmarks:parseInt(document.getElementById('f-bm').value)||0,
+    tags,summary:document.getElementById('f-summary').value.trim(),
+    notes:document.getElementById('f-notes').value.trim(),
+    personalRating:parseInt(document.getElementById('f-rating').value)||0,
+    seriesName:document.getElementById('f-series').value.trim(),
+    seriesOrder:parseInt(document.getElementById('f-series-order').value)||0,
+    chaptersRead:newChaptersRead,
+    chaptersTotal:parseInt(document.getElementById('f-chapters-total').value)||0,
+    fandomUpdatedAt:document.getElementById('f-fandom-updated').value||(prevStory?.fandomUpdatedAt||''),
+    lastProgressDate:progressUpdated?today:(prevStory?.lastProgressDate||today),
+    isCrossover:document.getElementById('f-crossover').checked,
+    crossoverWith:[...document.querySelectorAll('.f-crossover-cb:checked')].map(cb=>cb.value),
+    folderIds:[...document.querySelectorAll('.f-folder-cb:checked')].map(cb=>cb.value),
+    dateAdded:editingId?(prevStory?.dateAdded||today):today,
+    archivedAt:prevStory?.archivedAt||null,
+  };
+  const wasEditing=!!editingId;
+  if(editingId){const i=stories.findIndex(x=>x.id===editingId);if(i!==-1) stories[i]=story;}
+  else stories.unshift(story);
+  save(); closeModal(); render(wasEditing);
+}
+function deleteStory(){
+  if(!editingId) return;
+  stories=stories.filter(x=>x.id!==editingId); save(); closeModal(); render(true);
+}
+function toggleArchivedManually(){
+  if(!editingId) return;
+  const i=stories.findIndex(x=>x.id===editingId); if(i===-1) return;
+  const today=new Date().toISOString().slice(0,10);
+  stories[i].archivedAt=stories[i].archivedAt?null:today;
+  save(); render(true);
+  document.getElementById('archive-mark-btn').textContent=stories[i].archivedAt?'📦 Unmark Archived':'📦 Mark Archived';
+}
+
+// ── Server / scraper ──────────────────────────────────────────────────────────
+// When opened via the server (http://), use that origin. When opened as a file, fall back to localhost.
+const SERVER = location.protocol === 'file:' ? 'http://localhost:7474' : location.origin;
+const SERVED_FROM_SERVER = location.protocol !== 'file:';
+let serverOnline=false;
+
+// SERVER_CMD is set after ARCHIVER_PATH is declared below
+let SERVER_CMD='';
+
+function toggleServerPopover(e){
+  if(serverOnline) return; // nothing to show when online
+  const pop=document.getElementById('server-popover');
+  pop.classList.toggle('open');
+  if(pop.classList.contains('open')){
+    // close on outside click
+    setTimeout(()=>document.addEventListener('click',closeOnOutside,{once:true}),0);
+  }
+}
+function closeOnOutside(e){
+  const pop=document.getElementById('server-popover');
+  if(!pop.contains(e.target)) pop.classList.remove('open');
+}
+function closeServerPopover(e){e.stopPropagation();document.getElementById('server-popover').classList.remove('open');}
+function copyServerCmd(e){
+  e.stopPropagation();
+  navigator.clipboard.writeText(SERVER_CMD).then(()=>{
+    const btn=e.target; btn.textContent='✓ Copied!';
+    setTimeout(()=>btn.textContent='📋 Copy command',2000);
+  });
+}
+async function pingServer(){
+  const dot=document.getElementById('status-dot'), label=document.getElementById('status-label');
+  const wrap=document.getElementById('server-status-wrap');
+  dot.className='status-dot checking'; label.textContent='scraper…';
+  try{
+    const ctrl=new AbortController(); setTimeout(()=>ctrl.abort(),2500);
+    const r=await fetch(SERVER+'/ping',{signal:ctrl.signal});
+    if(r.ok){
+      const changed=!serverOnline; serverOnline=true;
+      dot.className='status-dot online'; label.textContent='scraper on';
+      wrap.classList.remove('clickable');
+      document.getElementById('server-popover').classList.remove('open');
+      document.getElementById('batch-btn').style.display='';
+      document.getElementById('refresh-reading-btn').style.display='';
+      if(changed) renderGrid();
+    } else throw new Error();
+  }catch{
+    const changed=serverOnline; serverOnline=false;
+    dot.className='status-dot offline'; label.textContent='scraper off — click for command';
+    wrap.classList.add('clickable');
+    document.getElementById('batch-btn').style.display='none';
+    document.getElementById('refresh-reading-btn').style.display='none';
+    if(changed) renderGrid();
+  }
+}
+pingServer(); setInterval(pingServer,30000);
+
+async function fetchFromUrl(){
+  const url=document.getElementById('f-fetch-url').value.trim();
+  const msg=document.getElementById('f-fetch-msg'),btn=document.getElementById('f-fetch-btn');
+  if(!url) return;
+  if(!serverOnline){msg.className='fetch-msg err';msg.textContent='Scraper server is not running.';return;}
+  btn.textContent='…';btn.disabled=true;msg.className='fetch-msg loading';msg.textContent='Fetching…';
+  try{
+    const r=await fetch(`${SERVER}/fetch?url=${encodeURIComponent(url)}`);
+    const data=await r.json();
+    if(!data.ok){msg.className='fetch-msg err';msg.textContent=data.error||'Error';return;}
+    const s=data.story;
+    document.getElementById('f-title').value=s.title||'';
+    document.getElementById('f-author').value=s.author||'';
+    document.getElementById('f-url').value=s.url||'';
+    document.getElementById('f-platform').value=s.platform||'AO3';
+    document.getElementById('f-status').value=s.status||'ongoing';
+    document.getElementById('f-wc').value=s.wordCount||'';
+    document.getElementById('f-kudos').value=s.kudos||'';
+    document.getElementById('f-bm').value=s.bookmarks||'';
+    document.getElementById('f-tags').value=(s.tags||[]).join(', ');
+    document.getElementById('f-summary').value=s.summary||'';
+    if(s.pubDate&&/\d{4}/.test(s.pubDate)){const d=new Date(s.pubDate);if(!isNaN(d)) document.getElementById('f-date').value=d.toISOString().slice(0,10);}
+    if(s.fandomUpdatedAt) document.getElementById('f-fandom-updated').value=s.fandomUpdatedAt;
+    if(s.chaptersTotal)   document.getElementById('f-chapters-total').value=s.chaptersTotal;
+    const hint=(s._fandomHint||[]).join(', ');
+    msg.className='fetch-msg ok';msg.textContent=`✓ Fetched "${s.title}"${hint?' — AO3 fandom: '+hint:''}. Set fandom below.`;
+  }catch{msg.className='fetch-msg err';msg.textContent='Request failed — is the scraper server running?';}
+  finally{btn.textContent='Fetch';btn.disabled=false;}
+}
+document.getElementById('f-fetch-url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fetchFromUrl();}});
+
+// ── Paste Links import ────────────────────────────────────────────────────────
+let pasteImporting=false;
+function openPasteModal(){
+  const sel=document.getElementById('paste-fandom');
+  sel.innerHTML='<option value="">— Choose fandom —</option>';
+  Object.entries(FANDOMS).forEach(([k,f])=>sel.innerHTML+=`<option value="${k}">${f.label}</option>`);
+  document.getElementById('paste-overlay').classList.remove('hidden');
+  document.getElementById('paste-urls').focus();
+  document.getElementById('paste-progress').style.display='none';
+  document.getElementById('paste-log').innerHTML='';
+  document.getElementById('paste-bar').style.width='0%';
+}
+function closePasteModal(){
+  if(pasteImporting) return;
+  document.getElementById('paste-overlay').classList.add('hidden');
+  document.getElementById('paste-urls').value='';
+  document.getElementById('paste-progress').style.display='none';
+  document.getElementById('paste-log').innerHTML='';
+}
+function pasteLog(msg,type=''){
+  const log=document.getElementById('paste-log');
+  const el=document.createElement('div');
+  el.style.color=type==='ok'?'var(--accent)':type==='err'?'#e74c3c':'var(--text-dim)';
+  el.textContent=msg;
+  log.appendChild(el);
+  log.scrollTop=log.scrollHeight;
+}
+async function runPasteImport(){
+  if(pasteImporting) return;
+  const raw=document.getElementById('paste-urls').value;
+  const fandomId=document.getElementById('paste-fandom').value;
+  const urls=[...new Set(raw.split('\n').map(l=>l.trim()).filter(l=>l.startsWith('http')))];
+  if(!urls.length){alert('No valid URLs found.');return;}
+  if(!fandomId){alert('Please choose a fandom.');return;}
+  if(!serverOnline){alert('Scraper server is not running. Start it first.');return;}
+
+  pasteImporting=true;
+  document.getElementById('paste-go-btn').disabled=true;
+  document.getElementById('paste-progress').style.display='block';
+  document.getElementById('paste-log').innerHTML='';
+
+  const existingUrls=new Set(stories.map(s=>s.url));
+  let added=0,skipped=0,failed=0;
+
+  for(let i=0;i<urls.length;i++){
+    const url=urls[i];
+    const pct=Math.round((i/urls.length)*100);
+    document.getElementById('paste-bar').style.width=pct+'%';
+    document.getElementById('paste-status-text').textContent=`Fetching ${i+1} of ${urls.length}…`;
+    document.getElementById('paste-count-text').textContent=`✓ ${added}  ✗ ${failed}  skip ${skipped}`;
+
+    if(existingUrls.has(url)){pasteLog(`⟳ Already in library — skipped: ${url}`,'');skipped++;continue;}
+    try{
+      const r=await fetch(`${SERVER}/fetch?url=${encodeURIComponent(url)}`);
+      const data=await r.json();
+      if(!data.ok){pasteLog(`✗ ${data.error||'Error'}: ${url}`,'err');failed++;continue;}
+      const s=data.story;
+      const story={
+        id:'s'+Date.now()+Math.random().toString(36).slice(2),
+        title:s.title||'Untitled',author:s.author||'',url:s.url||url,
+        platform:s.platform||'AO3',fandom:fandomId,
+        status:s.status||'ongoing',wordCount:s.wordCount||0,
+        kudos:s.kudos||0,bookmarks:s.bookmarks||0,
+        tags:s.tags||[],summary:s.summary||'',
+        pubDate:s.pubDate||'',readStatus:'none',folderIds:[]
+      };
+      stories.push(story);existingUrls.add(url);added++;
+      pasteLog(`✓ "${s.title}" by ${s.author}`,'ok');
+    }catch{pasteLog(`✗ Request failed: ${url}`,'err');failed++;}
+  }
+
+  save();
+  document.getElementById('paste-bar').style.width='100%';
+  document.getElementById('paste-status-text').textContent=`Done! Added ${added}, skipped ${skipped}, failed ${failed}.`;
+  document.getElementById('paste-count-text').textContent='';
+  pasteImporting=false;
+  document.getElementById('paste-go-btn').disabled=false;
+  if(added>0) render();
+}
+
+// ── Batch import ──────────────────────────────────────────────────────────────
+let batchWorks=[];
+function openBatchModal(){document.getElementById('batch-overlay').classList.remove('hidden');document.getElementById('b-url').focus();}
+function closeBatchModal(){
+  document.getElementById('batch-overlay').classList.add('hidden');
+  batchWorks=[];
+  document.getElementById('b-results').style.display='none';
+  document.getElementById('b-import-btn').style.display='none';
+  document.getElementById('b-msg').textContent='';
+  document.getElementById('b-url').value='';
+  document.getElementById('b-list').innerHTML='';
+}
+async function fetchFandomPage(){
+  const url=document.getElementById('b-url').value.trim(),msg=document.getElementById('b-msg'),btn=document.getElementById('b-fetch-btn');
+  if(!url) return;
+  const pages=document.getElementById('b-pages').value||'1';
+  btn.textContent='…';btn.disabled=true;
+  msg.className='fetch-msg loading';
+  msg.textContent=pages>1?`Fetching ${pages} pages — this takes ~${Math.round(pages*1.5)}s…`:'Fetching listing…';
+  document.getElementById('b-results').style.display='none';
+  try{
+    const r=await fetch(`${SERVER}/fandom?url=${encodeURIComponent(url)}&pages=${pages}`);
+    const data=await r.json();
+    if(!data.ok){msg.className='fetch-msg err';msg.textContent=data.error||'Error';return;}
+    batchWorks=data.works||[];
+    renderBatchList();
+    // Auto-guess fandom from the URL and pre-select if confident
+    const guess=guessFandomFromUrl(url);
+    const bfd=document.getElementById('b-fandom');
+    if(guess){bfd.value=guess;msg.className='fetch-msg ok';msg.textContent=`✓ Found ${batchWorks.length} stor${batchWorks.length===1?'y':'ies'} across ${pages} page${pages>1?'s':''}. Fandom auto-set to "${FANDOMS[guess].label}" — change if needed.`;}
+    else{msg.className='fetch-msg ok';msg.textContent=`✓ Found ${batchWorks.length} stor${batchWorks.length===1?'y':'ies'} across ${pages} page${pages>1?'s':''}. Please choose a fandom below before importing.`;}
+    document.getElementById('b-results').style.display='';
+    document.getElementById('b-import-btn').style.display='';
+  }catch{msg.className='fetch-msg err';msg.textContent='Request failed.';}
+  finally{btn.textContent='Fetch';btn.disabled=false;}
+}
+document.getElementById('b-url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fetchFandomPage();}});
+function renderBatchList(){
+  document.getElementById('b-list').innerHTML=batchWorks.map((w,i)=>`
+    <label class="batch-item">
+      <input type="checkbox" class="b-cb" data-i="${i}" checked onchange="updateBatchCount()">
+      <div class="batch-item-body">
+        <div class="batch-item-title">${esc(w.title)} <span style="font-weight:400;color:var(--text-dim)">by ${esc(w.author)}</span></div>
+        <div class="batch-item-meta">${w.status} · ${fmtW(w.wordCount)} · 💜${fmtN(w.kudos)||'?'} · 🔖${fmtN(w.bookmarks)||'?'}</div>
+        ${w.summary?`<div class="batch-item-summary">${esc(w.summary)}</div>`:''}
+      </div></label>`).join('');
+  updateBatchCount();
+}
+function updateBatchCount(){document.getElementById('b-count').textContent=`${document.querySelectorAll('.b-cb:checked').length} selected`;}
+function batchSelectAll(on){document.querySelectorAll('.b-cb').forEach(cb=>cb.checked=on);updateBatchCount();}
+function importBatchSelected(){
+  const fandom=document.getElementById('b-fandom').value, today=new Date().toISOString().slice(0,10);
+  if(!fandom){alert('Please choose a fandom before importing.');document.getElementById('b-fandom').focus();return;}
+  const selected=[...document.querySelectorAll('.b-cb:checked')].map(cb=>batchWorks[+cb.dataset.i]).filter(Boolean);
+  if(!selected.length){alert('No stories selected.');return;}
+  const existingUrls=new Set(stories.map(s=>s.url).filter(Boolean));
+  const toAdd=selected.filter(w=>!w.url||!existingUrls.has(w.url));
+  const dupes=selected.length-toAdd.length;
+  toAdd.forEach(w=>stories.unshift({id:'s'+Date.now()+Math.random().toString(36).slice(2,6),title:w.title,author:w.author,fandom,url:w.url||'',platform:w.platform||'AO3',status:w.status||'ongoing',readStatus:null,wordCount:w.wordCount||0,pubDate:w.pubDate||'',kudos:w.kudos||0,bookmarks:w.bookmarks||0,tags:w.tags||[],summary:w.summary||'',notes:'',personalRating:0,dateAdded:today}));
+  save(); closeBatchModal(); render();
+  alert(`✓ Added ${toAdd.length} stor${toAdd.length===1?'y':'ies'}${dupes>0?` (${dupes} duplicate${dupes>1?'s':''} skipped)`:''}.`);
+}
+
+// ── Reading Queue ─────────────────────────────────────────────────────────────
+function _queueSections(){
+  const seen=new Set();
+
+  // 1. Updated: currently-reading stories with a new chapter available
+  const updated=stories.filter(s=>
+    s.readStatus==='reading' &&
+    s.fandomUpdatedAt && s.lastProgressDate &&
+    s.fandomUpdatedAt>s.lastProgressDate
+  );
+  updated.forEach(s=>seen.add(s.id));
+
+  // 2. Re-read queue
+  const reread=stories.filter(s=>s.readStatus==='re-read'&&!seen.has(s.id));
+  reread.forEach(s=>seen.add(s.id));
+
+  // 3. Want to read
+  const want=stories.filter(s=>s.readStatus==='want'&&!seen.has(s.id));
+  want.forEach(s=>seen.add(s.id));
+
+  // 4. By favourite authors — not already read/dropped, not in sections above
+  const faveNames=new Set(Object.values(FAVE_AUTHORS).map(a=>a.name.toLowerCase()));
+  const byFave=stories.filter(s=>
+    !seen.has(s.id) &&
+    s.author && faveNames.has(s.author.toLowerCase()) &&
+    s.readStatus!=='read' && s.readStatus!=='dropped'
+  );
+
+  return {updated,reread,want,byFave};
+}
+
+function updateQueueCount(){
+  const btn=document.getElementById('queue-btn');if(!btn)return;
+  const {updated,reread,want,byFave}=_queueSections();
+  const total=updated.length+reread.length+want.length+byFave.length;
+  btn.innerHTML=total>0
+    ?`📚 Queue <span class="queue-btn-count">${total}</span>`
+    :'📚 Queue';
+}
+
+function openQueueModal(){
+  const {updated,reread,want,byFave}=_queueSections();
+
+  function qRow(s,extraBadge){
+    const f=FANDOMS[s.fandom]||{label:s.fandom,color:'#888'};
+    const rsi=RS_INFO[s.readStatus];
+    const rsBadge=rsi?`<span class="badge-read ${rsi.cls}" style="flex-shrink:0;font-size:.63rem">${rsi.label}</span>`:'';
+    const urlBtn=s.url
+      ?`<a href="${esc(s.url)}" target="_blank" class="btn btn-ghost btn-xs"
+           onclick="event.stopPropagation()" title="Open story" style="flex-shrink:0">↗</a>`:'';
+    const wc=s.wordCount?fmtW(s.wordCount):'';
+    const meta=[s.author,s.platform,wc].filter(Boolean).join(' · ');
+    return `<div class="queue-item" onclick="closeQueueModal();openModal('${s.id}')">
+      <span style="width:9px;height:9px;border-radius:50%;background:${esc(f.color)};flex-shrink:0;display:inline-block"></span>
+      <div class="queue-item-body">
+        <div class="queue-item-title">${esc(s.title)}</div>
+        <div class="queue-item-meta">${esc(meta)}</div>
+      </div>
+      ${extraBadge||''}${rsBadge}${urlBtn}
+    </div>`;
+  }
+
+  function sec(emoji,title,items,extraBadgeFn){
+    if(!items.length) return '';
+    return `<div class="queue-section">
+      <div class="queue-section-head">
+        <span class="queue-section-title">${emoji} ${title}</span>
+        <span class="queue-section-count">${items.length}</span>
+      </div>
+      ${items.map(s=>qRow(s,extraBadgeFn?extraBadgeFn(s):'')).join('')}
+    </div>`;
+  }
+
+  const newChBadge=()=>`<span class="badge-new-ch" style="flex-shrink:0;font-size:.63rem">🔔 New ch.</span>`;
+
+  const html=[
+    sec('🔔','New Updates',  updated, newChBadge),
+    sec('🔁','Re-read Queue',reread,  null),
+    sec('📋','Want to Read', want,    null),
+    sec('⭐','Favourite Authors',byFave,null),
+  ].join('');
+
+  document.getElementById('queue-body').innerHTML=html||
+    `<div style="color:var(--text-faint);font-size:.83rem;text-align:center;padding:2.5rem 1rem">
+       Queue is empty — mark fics as 📋 Want or 🔁 Re-read, add favourite authors, or refresh your reading list.
+     </div>`;
+  document.getElementById('queue-overlay').classList.remove('hidden');
+}
+function closeQueueModal(){document.getElementById('queue-overlay').classList.add('hidden');}
+
+// ── Import / Export ───────────────────────────────────────────────────────────
+function exportData(){
+  // Full backup: stories + custom fandoms + folders + favourite authors
+  const payload={
+    stories,
+    fandoms: JSON.parse(localStorage.getItem('fictracker-fandoms')||'{}'),
+    folders: JSON.parse(localStorage.getItem('fictracker-folders')||'{}'),
+    authors: JSON.parse(localStorage.getItem('fictracker-authors')||'{}'),
+  };
+  const a=Object.assign(document.createElement('a'),{
+    href:URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'})),
+    download:'fictracker-backup.json'
+  });
+  a.click();
+}
+function importData(e){
+  const file=e.target.files[0];if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(Array.isArray(data)){
+        // Old format — stories only
+        stories=data; save(); render();
+      } else if(data.stories && Array.isArray(data.stories)){
+        // New full-backup format — restore everything
+        stories=data.stories;
+        if(data.fandoms && Object.keys(data.fandoms).length){
+          localStorage.setItem('fictracker-fandoms',JSON.stringify(data.fandoms));
+          FANDOMS={...DEFAULT_FANDOMS,...data.fandoms};
+        }
+        if(data.folders && Object.keys(data.folders).length){
+          FOLDERS=data.folders;
+          localStorage.setItem('fictracker-folders',JSON.stringify(FOLDERS));
+        }
+        if(data.authors && Object.keys(data.authors).length){
+          FAVE_AUTHORS=data.authors;
+          localStorage.setItem('fictracker-authors',JSON.stringify(FAVE_AUTHORS));
+        }
+        activeFandoms=new Set(Object.keys(FANDOMS));
+        save(); populateFandomSelects(); render();
+        alert(`✓ Imported ${stories.length} stories, ${Object.keys(data.fandoms||{}).length} custom fandoms, ${Object.keys(data.folders||{}).length} folders, ${Object.keys(data.authors||{}).length} favourite authors.`);
+      } else {
+        alert('Unrecognised backup format.');
+      }
+    }catch(err){alert('Could not parse backup file: '+err.message);}
+  };
+  reader.readAsText(file);e.target.value='';
+}
+
+// ── Archive modal ─────────────────────────────────────────────────────────────
+const ARCHIVER_PATH='/Users/oskarlune/Documents/Claude Apps/FicTracker/fictracker_archiver.py';
+SERVER_CMD=`python3 "${ARCHIVER_PATH.replace(/fictracker_archiver\.py$/,'fictracker_server.py')}"`;
+document.getElementById('server-cmd-text').textContent=SERVER_CMD;
+function openArchiveModal(){
+  const withUrl=stories.filter(s=>s.url);
+  const noUrl=stories.filter(s=>!s.url);
+  const preArchived=withUrl.filter(s=>s.archivedAt);
+  const toArchive=withUrl.filter(s=>!s.archivedAt);
+  let info=`<b>${stories.length}</b> total — <b>${toArchive.length}</b> ready to archive`;
+  if(preArchived.length) info+=`, <b>${preArchived.length}</b> already archived`;
+  if(noUrl.length) info+=`, <b>${noUrl.length}</b> have no URL (skipped)`;
+  document.getElementById('archive-count').innerHTML=info+'.';
+  const q=`python3 "${ARCHIVER_PATH}" --setup-google`;
+  const r=`python3 "${ARCHIVER_PATH}"`;
+  document.getElementById('archive-cmd-setup').textContent=q;
+  document.getElementById('archive-cmd-run').textContent=r;
+  document.getElementById('archive-overlay').classList.remove('hidden');
+}
+function closeArchiveModal(){document.getElementById('archive-overlay').classList.add('hidden');}
+function exportForArchive(){
+  const a=Object.assign(document.createElement('a'),{
+    href:URL.createObjectURL(new Blob([JSON.stringify(stories,null,2)],{type:'application/json'})),
+    download:'fictracker-backup.json'
+  });
+  a.click();
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function escAttr(s){return String(s||'').replace(/'/g,"\\'");}
+
+// ── Keyboard shortcuts ────────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeModal();closeBatchModal();closePasteModal();closeStatsModal();closeArchiveModal();hideTagSuggestions();if(selectedIds.size)clearSelection();}
+  if(e.key==='/'&&!e.target.matches('input,textarea,select')){e.preventDefault();document.getElementById('search').focus();}
+  if(e.key==='n'&&!e.target.matches('input,textarea,select')) openModal();
+  if(e.key==='s'&&(e.metaKey||e.ctrlKey)&&document.getElementById('overlay').classList.contains('hidden')===false){e.preventDefault();saveStory();}
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+load().then(()=>{ if(!SERVED_FROM_SERVER) render(); });
+</script>
+</body>
+</html>
